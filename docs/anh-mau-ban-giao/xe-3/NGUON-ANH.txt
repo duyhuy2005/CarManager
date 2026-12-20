@@ -1,0 +1,9 @@
+Ảnh xe mẫu cho xe Id 3 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "Honda City 1.5 RS 2023 (1).jpg" - tác giả Captainmorlypogi1959 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Honda_City_1.5_RS_2023_(1).jpg
+02-ngoai-that.jpg: "Honda City 1.5 RS 2023 (13).jpg" - tác giả Captainmorlypogi1959 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Honda_City_1.5_RS_2023_(13).jpg
+03-ngoai-that.jpg: "Honda City 1.5 RS 2023 (14).jpg" - tác giả Captainmorlypogi1959 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Honda_City_1.5_RS_2023_(14).jpg
+04-ngoai-that.jpg: "Honda City 1.5 RS 2023 (2).jpg" - tác giả Captainmorlypogi1959 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Honda_City_1.5_RS_2023_(2).jpg
+05-ngoai-that.jpg: "Honda City 1.5 RS 2023 (12).jpg" - tác giả Captainmorlypogi1959 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Honda_City_1.5_RS_2023_(12).jpg

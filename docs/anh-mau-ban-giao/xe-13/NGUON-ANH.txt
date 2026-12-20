@@ -1,0 +1,7 @@
+Ảnh xe mẫu cho xe Id 13 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "2022 Toyota Kijang Innova Zenix G HV (MAGH10; 11-25-2022).jpg" - tác giả Alex Neman - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2022_Toyota_Kijang_Innova_Zenix_G_HV_(MAGH10%3B_11-25-2022).jpg
+02-ngoai-that.jpg: "Toyota Kijang Innova Zenix G HV (MAGH10; 11-25-2022) rear view.jpg" - tác giả Alex Neman - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Toyota_Kijang_Innova_Zenix_G_HV_(MAGH10%3B_11-25-2022)_rear_view.jpg
+03-noi-that.jpg: "2022 Toyota Kijang Innova Zenix G HV Interior (MAGH10; 11-25-2022).jpg" - tác giả Alex Neman - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2022_Toyota_Kijang_Innova_Zenix_G_HV_Interior_(MAGH10%3B_11-25-2022).jpg

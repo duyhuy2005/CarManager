@@ -1,0 +1,17 @@
+Ảnh mẫu để THỬ màn biên bản giao/nhận xe (Hyundai Tucson NX4 màu xám).
+Không dùng làm bằng chứng tình trạng xe thật: biên bản thật phải là ảnh chụp chính chiếc xe lúc giao.
+
+Nguồn: Wikimedia Commons, giấy phép CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+Đã chỉnh sửa: thu nhỏ về 1280px; làm mờ biển số trên ảnh 1-4.
+
+1-dau-xe.jpg     <- "Hyundai Tucson NX4 grey 1.jpg"  – tác giả Damian B Oh
+                    https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_1.jpg
+2-duoi-xe.jpg    <- "Hyundai Tucson NX4 grey 5.jpg"  – tác giả Damian B Oh
+                    https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_5.jpg
+3-suon-trai.jpg  <- "Hyundai Tucson NX4 grey 2.jpg"  – tác giả Damian B Oh
+                    https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_2.jpg
+4-suon-phai.jpg  <- "Hyundai Tucson NX4 grey 4.jpg"  – tác giả Damian B Oh
+                    https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_4.jpg
+5-taplo.jpg      <- "Hyundai Tucson Inspiration NX4 Gray Interior (3).jpg" – tác giả Damian B Oh
+                    https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_Inspiration_NX4_Gray_Interior_(3).jpg
+                    (xe trưng bày khác, nội thất màu kem; không thấy rõ số ODO)

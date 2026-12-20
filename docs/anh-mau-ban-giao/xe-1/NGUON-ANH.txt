@@ -1,0 +1,10 @@
+Ảnh xe mẫu cho xe Id 1 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "2019 Toyota Vios 1.5 G (30).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(30).jpg
+02-ngoai-that.jpg: "2019 Toyota Vios 1.5 G (28).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(28).jpg
+03-ngoai-that.jpg: "2019 Toyota Vios 1.5 G (2).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(2).jpg
+04-ngoai-that.jpg: "2019 Toyota Vios 1.5 G (23).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(23).jpg
+05-ngoai-that.jpg: "2019 Toyota Vios 1.5 G (7).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(7).jpg
+06-noi-that.jpg: "2019 Toyota Vios 1.5 G (39).jpg" - tác giả Bindydad123 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:2019_Toyota_Vios_1.5_G_(39).jpg

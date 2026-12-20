@@ -1,0 +1,9 @@
+Ảnh xe mẫu cho xe Id 11 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "2017-2018 Toyota Fortuner (AN160) 2.4 V SUV (22-03-2018) 01.jpg" - tác giả Jirapat Chroenkeskij - CC0 - https://commons.wikimedia.org/wiki/File:2017-2018_Toyota_Fortuner_(AN160)_2.4_V_SUV_(22-03-2018)_01.jpg
+02-ngoai-that.jpg: "2017-2018 Toyota Fortuner (AN160) 2.4 V SUV (22-03-2018) 05.jpg" - tác giả Jirapat Chroenkeskij - CC0 - https://commons.wikimedia.org/wiki/File:2017-2018_Toyota_Fortuner_(AN160)_2.4_V_SUV_(22-03-2018)_05.jpg
+03-ngoai-that.jpg: "2017-2018 Toyota Fortuner (AN160) 2.4 V SUV (22-03-2018) 06.jpg" - tác giả Jirapat Chroenkeskij - CC0 - https://commons.wikimedia.org/wiki/File:2017-2018_Toyota_Fortuner_(AN160)_2.4_V_SUV_(22-03-2018)_06.jpg
+04-ngoai-that.jpg: "2017-2018 Toyota Fortuner (AN160) 2.4 V SUV (22-03-2018) 02.jpg" - tác giả Jirapat Chroenkeskij - CC0 - https://commons.wikimedia.org/wiki/File:2017-2018_Toyota_Fortuner_(AN160)_2.4_V_SUV_(22-03-2018)_02.jpg
+05-ngoai-that.jpg: "2017-2018 Toyota Fortuner (AN160) 2.4 V SUV (22-03-2018) 03.jpg" - tác giả Jirapat Chroenkeskij - CC0 - https://commons.wikimedia.org/wiki/File:2017-2018_Toyota_Fortuner_(AN160)_2.4_V_SUV_(22-03-2018)_03.jpg

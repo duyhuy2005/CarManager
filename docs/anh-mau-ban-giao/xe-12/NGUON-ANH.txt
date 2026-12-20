@@ -1,0 +1,9 @@
+Ảnh xe mẫu cho xe Id 12 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "Newone - deep ocean VinFast VF 8 003.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_deep_ocean_VinFast_VF_8_003.jpg
+02-ngoai-that.jpg: "Newone - deep ocean VinFast VF 8 005.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_deep_ocean_VinFast_VF_8_005.jpg
+03-ngoai-that.jpg: "Newone - deep ocean VinFast VF 8 001.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_deep_ocean_VinFast_VF_8_001.jpg
+04-ngoai-that.jpg: "Newone - deep ocean VinFast VF 8 006.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_deep_ocean_VinFast_VF_8_006.jpg
+05-ngoai-that.jpg: "Newone - deep ocean VinFast VF 8 002.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_deep_ocean_VinFast_VF_8_002.jpg

@@ -1,0 +1,9 @@
+Ảnh xe mẫu cho xe Id 7 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "Hyundai Tucson NX4 grey 2.jpg" - tác giả Damian B Oh - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_2.jpg
+02-ngoai-that.jpg: "Hyundai Tucson NX4 grey 1.jpg" - tác giả Damian B Oh - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_1.jpg
+03-ngoai-that.jpg: "Hyundai Tucson NX4 grey 5.jpg" - tác giả Damian B Oh - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_5.jpg
+04-ngoai-that.jpg: "Hyundai Tucson NX4 grey 4.jpg" - tác giả Damian B Oh - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_NX4_grey_4.jpg
+05-noi-that.jpg: "Hyundai Tucson Inspiration NX4 Gray Interior (3).jpg" - tác giả Damian B Oh - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_Inspiration_NX4_Gray_Interior_(3).jpg

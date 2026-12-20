@@ -1,0 +1,8 @@
+Ảnh xe mẫu cho xe Id 20 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "Newone - white electric Suv VinFast VF e34 009.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_white_electric_Suv_VinFast_VF_e34_009.jpg
+02-ngoai-that.jpg: "Newone - white electric Suv VinFast VF e34 007.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_white_electric_Suv_VinFast_VF_e34_007.jpg
+03-ngoai-that.jpg: "Newone - white electric Suv VinFast VF e34 001.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_white_electric_Suv_VinFast_VF_e34_001.jpg
+04-ngoai-that.jpg: "Newone - white electric Suv VinFast VF e34 003.jpg" - tác giả Newone - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Newone_-_white_electric_Suv_VinFast_VF_e34_003.jpg

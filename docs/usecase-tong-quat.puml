@@ -1,0 +1,127 @@
+@startuml UseCaseTongQuat_CarRentalMyHao
+' Use case tổng quát: Hệ thống quản lý cho thuê ô tô tự lái CarRental Mỹ Hào
+' Dán vào https://www.plantuml.com/plantuml hoặc draw.io (Arrange > Insert > Advanced > PlantUML)
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F5F9FF
+  BorderColor #155CE6
+}
+
+actor "Khách vãng lai" as Guest
+actor "Khách hàng" as Customer
+actor "Chủ xe ký gửi" as Owner
+actor "Nhân viên" as Staff
+actor "Quản trị viên" as Admin
+
+Customer -|> Guest
+Admin -|> Staff
+
+rectangle "Hệ thống quản lý cho thuê ô tô tự lái CarRental Mỹ Hào" {
+
+  package "Tài khoản" {
+    usecase "Đăng ký tài khoản" as UC_Register
+    usecase "Đăng nhập" as UC_Login
+    usecase "Quản lý hồ sơ cá nhân\n(CCCD, GPLX, SĐT, thẻ)" as UC_Profile
+  }
+
+  package "Khách thuê xe" {
+    usecase "Tìm kiếm & xem xe trống\ntheo ngày" as UC_Search
+    usecase "Đặt thuê xe" as UC_Book
+    usecase "Ký hợp đồng điện tử" as UC_Sign
+    usecase "Báo chuyển tiền cọc" as UC_ReportDeposit
+    usecase "Theo dõi chuyến & lịch sử" as UC_Trips
+    usecase "Huỷ đơn thuê" as UC_Cancel
+    usecase "Xác nhận nhận xe" as UC_ConfirmPickup
+    usecase "Báo trả xe" as UC_NotifyReturn
+    usecase "Xác nhận quyết toán cọc" as UC_Settle
+  }
+
+  package "Ký gửi xe (chủ xe)" {
+    usecase "Nộp hồ sơ ký gửi xe" as UC_PartnerSubmit
+    usecase "Tra cứu tiến độ hồ sơ" as UC_PartnerStatus
+  }
+
+  package "Vận hành cho thuê" {
+    usecase "Duyệt / từ chối đơn thuê" as UC_Approve
+    usecase "Đối chiếu & xác nhận tiền cọc" as UC_ConfirmDeposit
+    usecase "Lập biên bản giao xe" as UC_Delivery
+    usecase "Nghiệm thu trả xe\n& lập phiếu phạt" as UC_Return
+    usecase "Xem lịch xe trực quan" as UC_Calendar
+    usecase "Duyệt GPLX khách hàng" as UC_ReviewLicense
+    usecase "Quản lý đội xe" as UC_Fleet
+    usecase "Quản lý giấy tờ xe" as UC_Docs
+    usecase "Quản lý bảo trì, bảo dưỡng" as UC_Maint
+  }
+
+  package "Hợp tác chủ xe" {
+    usecase "Xử lý hồ sơ & kiểm tra xe" as UC_Inspect
+    usecase "Lập & ký hợp đồng hợp tác" as UC_PartnerContract
+    usecase "Ghi nhận khiếu nại chủ xe" as UC_Dispute
+  }
+
+  package "Quản trị" {
+    usecase "Điều chỉnh biên bản đã khoá" as UC_Correct
+    usecase "Quản lý thanh toán & cọc" as UC_Payments
+    usecase "Đối soát & chi trả chủ xe" as UC_Settlement
+    usecase "Quản lý nhân viên" as UC_StaffMgmt
+    usecase "Xem báo cáo lãi lỗ" as UC_Report
+    usecase "Cài đặt cơ sở" as UC_Settings
+  }
+
+  ' ===== Quan hệ include / extend (theo đúng quy tắc trong mã nguồn) =====
+  UC_Book ..> UC_Search : <<include>>
+  UC_Sign ..> UC_Profile : <<include>>\n(GPLX đã được duyệt)
+  UC_Cancel ..> UC_Trips : <<extend>>\n(trước khi nhận xe)
+  UC_ReportDeposit ..> UC_Trips : <<extend>>\n(đã ký hợp đồng)
+  UC_Correct ..> UC_Delivery : <<extend>>\n(biên bản đã gửi khách)
+  UC_Correct ..> UC_Return : <<extend>>
+  UC_Dispute ..> UC_Settlement : <<extend>>
+}
+
+' ===== Gắn tác nhân =====
+Guest --> UC_Register
+Guest --> UC_Search
+
+Customer --> UC_Login
+Customer --> UC_Profile
+Customer --> UC_Book
+Customer --> UC_Sign
+Customer --> UC_ReportDeposit
+Customer --> UC_Trips
+Customer --> UC_Cancel
+Customer --> UC_ConfirmPickup
+Customer --> UC_NotifyReturn
+Customer --> UC_Settle
+
+Owner --> UC_PartnerSubmit
+Owner --> UC_PartnerStatus
+
+Staff --> UC_Login
+Staff --> UC_Approve
+Staff --> UC_ConfirmDeposit
+Staff --> UC_Delivery
+Staff --> UC_Return
+Staff --> UC_Calendar
+Staff --> UC_ReviewLicense
+Staff --> UC_Fleet
+Staff --> UC_Docs
+Staff --> UC_Maint
+Staff --> UC_Inspect
+Staff --> UC_Dispute
+
+Admin --> UC_Correct
+Admin --> UC_PartnerContract
+Admin --> UC_Payments
+Admin --> UC_Settlement
+Admin --> UC_StaffMgmt
+Admin --> UC_Report
+Admin --> UC_Settings
+
+note bottom of UC_Login
+  Tiền điều kiện của mọi use case cần quyền
+  (không vẽ <<include>> từ từng use case vào Đăng nhập).
+  Hai cửa: khách hàng / nhân viên – quản trị.
+end note
+@enduml

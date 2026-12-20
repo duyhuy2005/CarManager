@@ -1,0 +1,8 @@
+Ảnh xe mẫu cho xe Id 10 (ảnh cùng dòng xe, không phải ảnh chiếc xe thật của cơ sở).
+Nguồn: Wikimedia Commons. Biển số đã được làm mờ. Ảnh đã thu nhỏ còn rộng 1280px.
+Giấy phép CC BY / CC BY-SA yêu cầu ghi tên tác giả và giấy phép khi dùng lại; CC BY-SA yêu cầu bản chỉnh sửa giữ cùng giấy phép.
+
+01-ngoai-that.jpg: "Toyota Avanza front 1.jpg" - tác giả Boim1 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Toyota_Avanza_front_1.jpg
+02-ngoai-that.jpg: "Toyota Avanza rear 2.jpg" - tác giả Boim1 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Toyota_Avanza_rear_2.jpg
+03-ngoai-that.jpg: "Toyota Avanza side.jpg" - tác giả Boim1 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Toyota_Avanza_side.jpg
+04-ngoai-that.jpg: "Toyota Avanza rear 1.jpg" - tác giả Boim1 - CC BY-SA 4.0 - https://commons.wikimedia.org/wiki/File:Toyota_Avanza_rear_1.jpg
