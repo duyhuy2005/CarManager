@@ -1,0 +1,46 @@
+# ===== Dữ liệu nhạy cảm: KHÔNG BAO GIỜ đưa lên GitHub =====
+# Khoá mã hoá CCCD/GPLX và khoá ký phiên đăng nhập
+secrets/
+*.key
+# Ảnh giấy tờ, biên lai của khách (dữ liệu cá nhân)
+secure_storage/
+# Bản sao lưu cơ sở dữ liệu
+backups/
+*.bak
+# Thư gửi thử lưu ra thư mục
+mail-outbox/
+# Cấu hình riêng từng máy
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
+
+# ===== Backend .NET =====
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# ===== Frontend Node =====
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# ===== Bộ nhớ đệm của công cụ, skill =====
+.taste-skill/
+shots/
+test-results/
+playwright-report/
+.claude/
+
+# ===== Hệ điều hành, trình soạn thảo =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
