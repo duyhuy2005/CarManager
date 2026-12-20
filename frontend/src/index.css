@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#f6f6f6] text-[#141414] antialiased;
+    font-family: "Work Sans", system-ui, sans-serif;
+  }
+}
+
+/* Card transition */
+.vehicle-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.vehicle-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Màu chính: xanh lá ở trang khách, xanh dương ở khu quản trị (App.tsx đặt data-portal) */
+:root { --brand-50: 238 246 241; --brand-100: 215 234 223; --brand-200: 176 213 191; --brand-300: 127 184 152; --brand-400: 75 152 112; --brand-500: 31 132 80; --brand-600: 0 122 61; --brand-700: 0 102 47; --brand-800: 10 81 40; --brand-900: 13 66 34; --brand-950: 8 48 26; }
+:root[data-portal] { --brand-50: 238 244 255; --brand-100: 219 231 255; --brand-200: 188 210 255; --brand-300: 141 179 255; --brand-400: 90 141 250; --brand-500: 47 109 242; --brand-600: 21 92 230; --brand-700: 16 73 189; --brand-800: 18 61 150; --brand-900: 20 52 111; --brand-950: 14 33 72; }
