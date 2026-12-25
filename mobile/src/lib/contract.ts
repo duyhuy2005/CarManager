@@ -6,18 +6,11 @@ export interface ContractDoc { number: string; partyA: [string, string][]; party
 
 const MISSING = 'Chưa có';
 
-export const LEGAL_BASES = [
-  'Bộ luật Dân sự số 91/2015/QH13',
-  'Luật Giao thông đường bộ số 23/2008/QH12 và các quy chuẩn kỹ thuật an toàn',
-  'Luật Giao dịch điện tử số 20/2023/QH15 về giá trị của chữ ký và chứng từ điện tử',
-  'Nghị định 100/2019/NĐ-CP và Nghị định 123/2021/NĐ-CP về xử phạt vi phạm giao thông',
-  'Nhu cầu thực tế và thoả thuận tự nguyện, bình đẳng giữa hai bên',
-];
-
 /** Nội dung hợp đồng. Đã ký thì lấy bản chụp lúc ký, không lấy dữ liệu hiện tại. */
 export function buildContract(r: Rental, content: ContractContent, policy: FacilityPolicy, filled?: { citizenId: string; licence: string; address: string }): ContractDoc {
   const snap = content.snapshot;
   const f = snap?.Facility;
+  const { fees } = content;
   const account = snap ? f?.DepositAccount && { bank: f.DepositAccount.BankName, no: f.DepositAccount.AccountNumber, name: f.DepositAccount.AccountName }
     : policy.hasDepositAccount ? { bank: policy.depositBankName, no: policy.depositAccountNumber, name: policy.depositAccountName } : null;
   const name = snap?.Customer.FullName ?? content.customer.fullName ?? '';
@@ -62,10 +55,10 @@ export function buildContract(r: Rental, content: ContractContent, policy: Facil
       {
         title: 'Điều 3. Định mức vận hành và phụ phí',
         lines: [
-          `Định mức ${number(policy.kmLimitPerDay)} km mỗi ngày, cộng dồn cả chuyến. Vượt mức tính ${money(policy.excessKmRate)} mỗi km.`,
-          `Trễ trong 60 phút đầu không tính phí. Trễ dưới 5 giờ tính ${money(policy.lateFeePerHour)} mỗi giờ, từ 5 giờ tính tròn ngày thuê.`,
-          `Trả nhiên liệu đúng mức lúc nhận. Thiếu thì thu theo giá nhiên liệu cộng ${money(policy.fuelServiceFee)} phí nạp.`,
-          `Xe bẩn thu ${money(policy.cleaningFeeMin)} đến ${money(policy.cleaningFeeMax)}. Ám mùi thuốc lá, hải sản, sầu riêng thu ${money(policy.deodorizeFee)} khử mùi.`,
+          `Định mức ${number(fees.kmLimitPerDay)} km mỗi ngày, cộng dồn cả chuyến. Vượt mức tính ${money(fees.excessKmRate)} mỗi km.`,
+          `Trễ trong 60 phút đầu không tính phí. Trễ dưới 5 giờ tính ${money(fees.lateFeePerHour)} mỗi giờ, từ 5 giờ tính tròn ngày thuê.`,
+          `Trả nhiên liệu đúng mức lúc nhận. Thiếu thì thu theo giá nhiên liệu cộng ${money(fees.fuelServiceFee)} phí nạp.`,
+          `Xe bẩn thu ${money(fees.cleaningFeeMin)} đến ${money(fees.cleaningFeeMax)}. Ám mùi thuốc lá, hải sản, sầu riêng thu ${money(fees.deodorizeFee)} khử mùi.`,
         ],
       },
       {
@@ -125,7 +118,7 @@ table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}td
 </style></head><body>
 <p class="c"><b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b></p>
 <h1>HỢP ĐỒNG THUÊ XE Ô TÔ TỰ LÁI</h1><p class="c">Số: ${esc(doc.number)}</p>
-${LEGAL_BASES.map((b) => `<p><i>Căn cứ ${esc(b)};</i></p>`).join('')}
+${content.legalBases.map((b) => `<p><i>Căn cứ ${esc(b.replace(/^Nhu cầu/, 'nhu cầu'))};</i></p>`).join('')}
 <h2>Bên cho thuê (Bên A)</h2>${table(doc.partyA)}<h2>Bên thuê xe (Bên B)</h2>${table(doc.partyB)}
 ${doc.articles.map((a) => `<h2>${esc(a.title)}</h2>${a.lines.map((l) => `<p>- ${esc(l)}</p>`).join('')}`).join('')}
 <div class="s"><div><b>Đại diện Bên A</b><p>(Ký, đóng dấu)</p><div class="g"></div></div>

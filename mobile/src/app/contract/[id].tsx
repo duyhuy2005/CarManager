@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { rentalsApi, type ContractContent, type FacilityPolicy, type Rental } from '@/api';
-import { buildContract, contractHtml, LEGAL_BASES } from '@/lib/contract';
+import { buildContract, contractHtml } from '@/lib/contract';
 import { dateTime, withoutAccents } from '@/lib/format';
 import { sharePdf } from '@/lib/print';
 import { checkAddress, checkCitizenId, checkLicenceNumber } from '@/lib/validate';
@@ -43,6 +43,7 @@ function Body({ rental: r, content, policy }: { rental: Rental; content: Contrac
         // Chữ ký dạng gõ tên, cùng khuôn với trang web để hai nơi đọc được bản ký của nhau
         signatureDataUrl: `SIGNED_TEXT_NORMAL_${withoutAccents(doc.signer).toUpperCase().replace(/\s+/g, '_')}_CCCD_${citizenId.trim()}`,
         citizenId: citizenId.trim(), drivingLicenseNumber: licence.trim(), address: address.trim(),
+        feesStamp: content.fees.stamp,
       });
       await refresh().catch(() => undefined);
     }, 'Đã ký hợp đồng, tiếp theo là đặt cọc');
@@ -58,7 +59,7 @@ function Body({ rental: r, content, policy }: { rental: Rental; content: Contrac
         <Txt v="title" accessibilityRole="header">Hợp đồng thuê xe ô tô tự lái</Txt>
         <Txt v="small" selectable>Số {doc.number}</Txt>
       </Section>
-      <Section title="Căn cứ" style={{ gap: 4 }}>{LEGAL_BASES.map((b) => <Txt key={b} v="small">{b}</Txt>)}</Section>
+      <Section title="Căn cứ" style={{ gap: 4 }}>{content.legalBases.map((b) => <Txt key={b} v="small">{b}</Txt>)}</Section>
       <Section title="Bên cho thuê (Bên A)"><Card>{doc.partyA.map(([a, b]) => <Row key={a} label={a} value={b} />)}</Card></Section>
       <Section title="Bên thuê xe (Bên B)">
         <Card style={{ gap: 16 }}>

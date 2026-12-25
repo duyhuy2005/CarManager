@@ -35,6 +35,7 @@ function SignStep({ rental: r }: { rental: Rental }) {
     <Section title="Ký hợp đồng thuê xe">
       <Card>
         <Txt>Đơn đã được duyệt. Đọc kỹ hợp đồng rồi ký để chuyển sang bước đặt cọc.</Txt>
+        {r.depositDueAt ? <Notice tone="warn">{`Ký hợp đồng và đặt cọc trước ${shortDateTime(r.depositDueAt)}. Quá hạn này đơn tự huỷ.`}</Notice> : null}
         {ready ? <Button title="Đọc và ký hợp đồng" icon={FileText} onPress={() => router.push({ pathname: '/contract/[id]', params: { id: r.id } })} />
           : <><Notice tone="warn">Cần gửi ảnh giấy phép lái xe trước khi ký.</Notice><Button title="Gửi giấy phép lái xe" onPress={() => router.push('/account/licence')} /></>}
       </Card>
@@ -62,7 +63,7 @@ function DepositStep({ rental: r }: { rental: Rental }) {
 
   if (r.depositReportedAt) return <Notice tone="info" title="Cơ sở đang đối chiếu tiền cọc">{`Bạn báo đã chuyển lúc ${shortDateTime(r.depositReportedAt)}. Đơn chuyển sang bước nhận xe ngay khi cơ sở thấy tiền về.`}</Notice>;
   if (loaded && !p.hasDepositAccount) {
-    return <Notice tone="info" title="Đặt cọc tại cơ sở">{`Mang ${money(r.depositAmount)} đến cơ sở để đặt cọc, nhân viên ghi nhận ngay vào đơn này.`}</Notice>;
+    return <Notice tone="info" title="Đặt cọc tại cơ sở">{`Mang ${money(r.depositAmount)} đến cơ sở để đặt cọc${r.depositDueAt ? ` trước ${shortDateTime(r.depositDueAt)}` : ''}, nhân viên ghi nhận ngay vào đơn này.`}</Notice>;
   }
   const upload = (image: LocalImage) => run(() => rentalsApi.uploadDepositProof(r.id, image), 'Đã gửi ảnh biên lai');
   const report = async () => {
@@ -72,6 +73,7 @@ function DepositStep({ rental: r }: { rental: Rental }) {
   return (
     <Section title="Chuyển tiền cọc">
       <Card>
+        {r.depositDueAt ? <Notice tone="warn">{`Xe được giữ đến ${shortDateTime(r.depositDueAt)}. Quá hạn này chưa đặt cọc, đơn tự huỷ.`}</Notice> : null}
         <Txt>Mở ứng dụng ngân hàng, quét mã hoặc chép thông tin bên dưới. Ghi đúng nội dung để cơ sở đối chiếu nhanh.</Txt>
         {p.depositBankBin && p.depositAccountNumber ? (
           <QrCode size={232} value={vietQrPayload(p.depositBankBin, p.depositAccountNumber, r.depositAmount, note)} label={`Mã VietQR chuyển ${money(r.depositAmount)}`} />

@@ -153,6 +153,8 @@ export interface Rental {
   addOnExtendedDistanceKm?: number;
   totalAmount: number;
   depositAmount: number;
+  /** Hạn đặt cọc của đơn đã duyệt; quá hạn đơn tự huỷ */
+  depositDueAt?: string;
   depositReportedAt?: string;
   depositReportReference?: string;
   hasDepositProof?: boolean;
@@ -258,7 +260,14 @@ export interface ContractSnapshot {
   SignedAtUtc?: string;
 }
 
+/** Mức phí ở Điều 3 hợp đồng: đơn đã ký thì là mức lúc ký, chưa ký thì là mức hiện tại */
+export interface ContractFees {
+  kmLimitPerDay: number; excessKmRate: number; lateFeePerHour: number; fuelServiceFee: number;
+  cleaningFeeMin: number; cleaningFeeMax: number; deodorizeFee: number; stamp: string;
+}
 export interface ContractContent {
+  fees: ContractFees;
+  legalBases: string[];
   contractCode?: string;
   signedAt?: string;
   signatureSha256?: string;

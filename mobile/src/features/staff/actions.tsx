@@ -34,6 +34,7 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
   if (r.status === 'Confirmed') {
     if (!isSigned(r)) main.push(<Notice key="s" tone="info">Chờ khách ký hợp đồng trên ứng dụng hoặc trang web.</Notice>);
     if (r.depositReportedAt) main.push(<Notice key="n" tone="warn" title="Khách báo đã chuyển cọc">{`Lúc ${shortDateTime(r.depositReportedAt)}${r.depositReportReference ? `, nội dung ${r.depositReportReference}` : ''}. Tìm khoản này trong sao kê trước khi ghi nhận.`}</Notice>);
+    else if (r.depositDueAt) main.push(<Notice key="due" tone="info">{`Hạn đặt cọc ${shortDateTime(r.depositDueAt)}. Quá hạn đơn tự huỷ, xe mở lại lịch.`}</Notice>);
     main.push(<Button key="d" title="Ghi nhận tiền cọc" disabled={!isSigned(r)} onPress={act('deposit')} />);
     if (r.depositReportedAt) more.push(<Button key="b" title="Không thấy tiền về" kind="danger" onPress={act('badDeposit')} />);
   }

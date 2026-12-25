@@ -48,7 +48,7 @@ export default function PrivacyScreen() {
     <Screen>
       <Section title="Điều khoản thuê xe">{TERMS.map((t) => <Txt key={t}>{t}</Txt>)}</Section>
       <Section title="Bảo vệ dữ liệu cá nhân">
-        <Txt>Cơ sở xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.</Txt>
+        <Txt>Cơ sở xử lý dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.</Txt>
         {PRIVACY.map(([title, body]) => <Section key={title} style={{ gap: 4 }}><Txt v="name">{title}</Txt><Txt>{body}</Txt></Section>)}
       </Section>
       <FormError text={error} />

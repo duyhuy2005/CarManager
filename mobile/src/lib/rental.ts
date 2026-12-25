@@ -1,5 +1,5 @@
 import type { FollowUp, Handover, LicenceStatus, MaintenanceRow, PhysicalStatus, Rental, RentalStatus, Transaction, Vehicle, VehiclePhoto } from '@/api/types';
-import { now, vn } from './format';
+import { now, shortDateTime, vn } from './format';
 
 export type Tone = 'neutral' | 'info' | 'good' | 'warn' | 'bad';
 type Labelled = { label: string; tone: Tone };
@@ -131,8 +131,8 @@ export function nextForCustomer(r: Rental): string {
   switch (r.status) {
     case 'PendingConfirmation': return 'Cơ sở đang kiểm tra lịch xe và giấy tờ của bạn';
     case 'Confirmed':
-      if (!isSigned(r)) return 'Ký hợp đồng để giữ xe';
-      return r.depositReportedAt ? 'Cơ sở đang đối chiếu khoản cọc bạn chuyển' : 'Chuyển tiền cọc để giữ xe';
+      if (!isSigned(r)) return r.depositDueAt ? `Ký hợp đồng và đặt cọc trước ${shortDateTime(r.depositDueAt)}` : 'Ký hợp đồng để giữ xe';
+      return r.depositReportedAt ? 'Cơ sở đang đối chiếu khoản cọc bạn chuyển' : r.depositDueAt ? `Chuyển tiền cọc trước ${shortDateTime(r.depositDueAt)}` : 'Chuyển tiền cọc để giữ xe';
     case 'Deposited': return handover(r, 'Delivery') ? 'Kiểm tra biên bản và xác nhận nhận xe' : isNoShow(r) ? 'Đã qua giờ nhận xe, liên hệ cơ sở' : `Đến nhận xe lúc ${vn(r.startDate).format('HH:mm DD/MM')}`;
     case 'InProgress':
       if (isDisputed(r)) return 'Cơ sở đang xem lại phiếu nghiệm thu';

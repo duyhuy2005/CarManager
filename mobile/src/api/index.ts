@@ -2,7 +2,7 @@ import type { LocalImage } from '@/lib/images';
 import { toFormData } from '@/lib/images';
 import { api, type Ack } from './client';
 import type {
-  AppNotification, BlockedInterval, CancelPreview, CashClosing, CashLedger, ContractContent, CustomerRow, FacilityPolicy, FollowUp,
+  AppNotification, BlockedInterval, CancelPreview, CashClosing, CashLedger, ContractContent, ContractFees, CustomerRow, FacilityPolicy, FollowUp,
   Invoice, LicenceStatus, MaintenanceRow, Rental, Review, ShiftHandover, ShiftPreview, TimelineVehicle, User, Vehicle,
 } from './types';
 
@@ -125,6 +125,8 @@ export const notificationsApi = {
 export const rentalsApi = {
   list: () => data(api.get<Data<Rental[]>>('/rentals')),
   detail: (id: number) => data(api.get<Data<Rental>>(`/rentals/${id}`)),
+  /** Bảng phụ phí của riêng đơn này, theo hợp đồng đã ký */
+  fees: (id: number) => data(api.get<Data<ContractFees>>(`/rentals/${id}/fees`)),
   contract: (id: number) => api.get<ContractContent>(`/rentals/${id}/contract-content`),
   invoice: (id: number) => data(api.get<Data<Invoice>>(`/rentals/${id}/invoice`)),
   cancelPreview: (id: number, facilityFault = false) => api.get<CancelPreview>(`/rentals/${id}/cancel-preview`, { facilityFault }),
@@ -132,7 +134,7 @@ export const rentalsApi = {
 
   // Khách
   create: (input: BookingInput) => api.post<Ack & { bookingCode: string; rentalId: number }>('/rentals', input),
-  sign: (id: number, input: { signatureDataUrl: string; citizenId: string; drivingLicenseNumber: string; address: string }) => api.post(`/rentals/${id}/sign-contract`, input),
+  sign: (id: number, input: { signatureDataUrl: string; citizenId: string; drivingLicenseNumber: string; address: string; feesStamp: string }) => api.post(`/rentals/${id}/sign-contract`, input),
   uploadDepositProof: async (id: number, image: LocalImage) => api.upload<Ack>(`/rentals/${id}/deposit-proof`, await toFormData(image)),
   reportDeposit: (id: number, referenceCode: string) => api.post(`/rentals/${id}/record-deposit`, { paymentMethod: 2, referenceCode }),
   confirmDelivery: (id: number) => api.post(`/rentals/${id}/confirm-delivery-handover`),

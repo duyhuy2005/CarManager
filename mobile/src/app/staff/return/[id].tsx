@@ -10,7 +10,7 @@ import { customerName, handover, isReturned, rentalPlate, rentalVehicle, rentDue
 import { checkText } from '@/lib/validate';
 import { useAuth } from '@/state/auth';
 import { useDraft } from '@/state/draft';
-import { useAction, usePolicy, useRental } from '@/state/queries';
+import { useAction, usePolicy, useRental, useRentalFees } from '@/state/queries';
 import { Button, Card, CheckRow, Choice, confirm, Divider, Field, FormError, Loading, Notice, NumberField, PhotoSlot, QueryView, Row, Screen, Section, Txt } from '@/ui';
 
 const QUOTE_FROM = 2_000_000;
@@ -21,12 +21,14 @@ export default function ReturnScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const query = useRental(id);
   const { query: policy } = usePolicy();
+  // Phụ phí tính theo hợp đồng khách đã ký, không theo mức sửa sau đó
+  const fees = useRentalFees(id);
   return (
     <QueryView query={query}>
       {(r) => {
         const delivery = handover(r, 'Delivery');
         if (r.status !== 'InProgress' || isReturned(r) || !delivery) return <Screen><Notice tone="info">Đơn này không ở bước nhận xe về.</Notice></Screen>;
-        return <QueryView query={policy}>{(p) => <Form rental={r} delivery={delivery} policy={p} />}</QueryView>;
+        return <QueryView query={policy}>{(p) => <QueryView query={fees}>{(f) => <Form rental={r} delivery={delivery} policy={{ ...p, ...f }} />}</QueryView>}</QueryView>;
       }}
     </QueryView>
   );
