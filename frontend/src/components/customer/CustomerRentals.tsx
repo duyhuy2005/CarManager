@@ -35,7 +35,7 @@ import { ExtensionRequest } from './ExtensionRequest';
 import { DepositProofUpload } from '../shared/DepositProof';
 import { RentalAfterTrip } from './RentalAfterTrip';
 import { SettlementStep } from './rentals/SettlementStep';
-import { useFacility, facilityAddress } from '../../facility';
+import { useFacility, useRentalFees, facilityAddress } from '../../facility';
 import { vietQrPayload, transferNote } from '../../vietqr';
 import { QRCode } from 'antd';
 
@@ -49,6 +49,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedRental, setSelectedRental] = useState<any | null>(null);
+  const signedFees = useRentalFees(selectedRental?.id);
   const [detailModalOpen, setDetailModalOpen] = useState<boolean>(false);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
   const [activeFilterTab, setActiveFilterTab] = useState<string>('all');
@@ -329,7 +330,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
     }
     if (r.depositPaid) return <strong className="text-slate-700">Cơ sở đang giữ, hoàn khi thanh lý hợp đồng</strong>;
     if (r.depositReportedAt) return <strong className="text-amber-700">Đã báo chuyển khoản, chờ cơ sở đối soát</strong>;
-    return <strong className="text-slate-700">Chưa nộp cọc</strong>;
+    return <strong className="text-slate-700">Chưa nộp cọc{r.depositDueAt ? `, hạn ${dayjs(r.depositDueAt).format('HH:mm DD/MM/YYYY')}` : ''}</strong>;
   };
 
   const getStatusTag = (status: string) => {
@@ -854,6 +855,12 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                       Tiền cọc bảo đảm cho hợp đồng (Điều 2). Cơ sở hoàn lại sau khi nhận xe và đối chiếu, trừ phụ phí, hư hỏng có biên bản và phí huỷ theo thời điểm huỷ.
                     </div>
 
+                    {selectedRental.depositDueAt && !selectedRental.depositReportedAt && (
+                      <div className="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 leading-relaxed">
+                        Xe được giữ đến <strong>{dayjs(selectedRental.depositDueAt).format('HH:mm DD/MM/YYYY')}</strong>. Quá hạn này chưa đặt cọc, đơn tự huỷ.
+                      </div>
+                    )}
+
                     {/* Tài khoản nhận cọc lấy từ cài đặt của cơ sở; mã QR tạo ngay trên trang, không gửi dữ liệu ra ngoài */}
                     {!facility ? null : !facility.hasDepositAccount ? (
                       <div className="text-[12px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 leading-relaxed">
@@ -1102,7 +1109,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
                         <div>• ODO xuất phát: <strong>{delivery?.odometerKm != null ? `${delivery.odometerKm.toLocaleString('vi-VN')} km` : 'chưa ghi'}</strong></div>
                         <div>• Xăng xuất phát: <strong>{delivery?.fuelLevelPercent != null ? `${delivery.fuelLevelPercent}%` : 'chưa ghi'}</strong></div>
-                        <div>• Định mức vận hành: <strong>{(facility?.kmLimitPerDay ?? 350).toLocaleString('vi-VN')} km/ngày</strong></div>
+                        <div>• Định mức vận hành: <strong>{(signedFees?.kmLimitPerDay ?? facility?.kmLimitPerDay ?? 350).toLocaleString('vi-VN')} km/ngày</strong></div>
                         <div>• Hẹn trả: <strong>{dayjs(selectedRental.endDate).format('HH:mm DD/MM')}</strong></div>
                       </div>
                       {facility?.hotline && (
@@ -1174,7 +1181,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
               )}
 
               {/* BƯỚC 11: THANH TOÁN VÀ QUYẾT TOÁN (BÊN CHO THUÊ ĐÃ LẬP PHIẾU NGHIỆM THU) */}
-              <SettlementStep rental={selectedRental} facility={facility} loading={handoverActionLoading}
+              <SettlementStep rental={selectedRental} facility={facility && signedFees ? { ...facility, ...signedFees } : facility} loading={handoverActionLoading}
                 onConfirm={handleConfirmSettlement} onDispute={() => { setDisputeReason(''); setDisputeOpen(true); }} />
 
               {selectedRental.status === 'Completed' && (

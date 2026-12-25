@@ -89,6 +89,8 @@ export interface Rental {
   dailyRateSnapshot: number;
   baseRentalFee: number;
   depositAmount: number;
+  /** Hạn đặt cọc của đơn đã duyệt; quá hạn đơn tự huỷ */
+  depositDueAt?: string | null;
   depositReportedAt?: string | null;
   depositReportReference?: string | null;
   hasDepositProof?: boolean;

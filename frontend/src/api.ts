@@ -248,6 +248,11 @@ export const rentalsApi = {
     const res = await api.post<{ success: boolean; message: string }>(`/rentals/${id}/reconcile-deposit`, { received, reference });
     return res.data;
   },
+  /** Bảng phụ phí áp dụng cho riêng đơn này (theo hợp đồng đã ký) */
+  getFees: async (id: number) => {
+    const res = await api.get<{ success: boolean; data: ContractFees }>(`/rentals/${id}/fees`);
+    return res.data.data;
+  },
   getContractContent: async (id: number) => {
     const res = await api.get<ContractContent>(`/rentals/${id}/contract-content`);
     return res.data;
@@ -437,6 +442,7 @@ export const rentalsApi = {
     drivingLicenseNumber?: string;
     address?: string;
     customerNotes?: string;
+    feesStamp?: string;
   }) => {
     const res = await api.post<{ success: boolean; message: string; contractCode: string; signedAt: string }>(`/rentals/${id}/sign-contract`, data);
     return res.data;
@@ -869,7 +875,13 @@ export interface ContractSnapshot {
   };
 }
 
+/** Mức phí ở Điều 3 hợp đồng: đơn đã ký thì là mức lúc ký, chưa ký thì là mức hiện tại */
+export interface ContractFees {
+  kmLimitPerDay: number; excessKmRate: number; lateFeePerHour: number; fuelServiceFee: number;
+  cleaningFeeMin: number; cleaningFeeMax: number; deodorizeFee: number; stamp: string;
+}
 export interface ContractContent {
+  fees: ContractFees; legalBases: string[];
   success: boolean; contractCode?: string; signedAt?: string; signatureSha256?: string; intact?: boolean; snapshot?: ContractSnapshot;
   appendices?: { createdAt: string; oldEndDate: string; newEndDate: string; amount: number; channel?: string; note: string; by?: string }[];
   customer: { fullName?: string; phoneNumber?: string; citizenId?: string; drivingLicenseNumber?: string; address?: string; drivingLicenseStatus?: DrivingLicenseStatus; hasLicensePhoto?: boolean };
@@ -959,6 +971,7 @@ export interface FacilityPolicy {
   kmLimitPerDay: number; excessKmRate: number; tankLitres: number; fuelPricePerLitre: number; fuelServiceFee: number;
   lateFeePerHour: number; cleaningFeeMin: number; cleaningFeeMax: number; deodorizeFee: number;
   damageStaffLimit?: number | null; maintenanceStaffLimit?: number | null; updatedAt?: string | null;
+  depositHoldHours?: number; turnaroundHours?: number;
   settlementResponseHours?: number; noShowGraceHours?: number; overdueEscalationHours?: number; overdueContactEveryHours?: number;
   facilityName?: string; representativeName?: string | null; representativeTitle?: string | null; businessRegistration?: string | null;
   facilityAddress?: string; hotline?: string | null;

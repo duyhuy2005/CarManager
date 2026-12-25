@@ -61,6 +61,9 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
   const accountText = partyA.account
     ? `${partyA.account.AccountNumber} (${partyA.account.AccountName})${partyA.account.BankName ? ' tại ' + partyA.account.BankName : ''}`
     : 'Không nhận chuyển khoản; Bên B đóng cọc trực tiếp tại cơ sở và nhận phiếu thu';
+  // Mức phí và căn cứ pháp lý do máy chủ trả về: hợp đồng đã ký giữ đúng nội dung lúc ký
+  const fees = content?.fees;
+  const feeText = (v?: number) => (v == null ? '…' : v.toLocaleString('vi-VN'));
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -198,6 +201,7 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
         citizenId: citizenId.trim(),
         drivingLicenseNumber: drivingLicense.trim(),
         address: customerAddress.trim(),
+        feesStamp: fees?.stamp,
       });
 
       if (res.success) {
@@ -216,6 +220,10 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
 
   // Print standardized legal contract (Mẫu 541 Thư Viện Pháp Luật - 8 Điều khoản chặt chẽ)
   const handlePrint = () => {
+    if (!content) {
+      message.warning('Đang tải nội dung hợp đồng, thử lại sau ít giây.');
+      return;
+    }
     const printWindow = window.open('', '_blank', 'width=920,height=1150');
     if (!printWindow) {
       window.print();
@@ -283,11 +291,7 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
     Số: <strong>HĐTX-${rental.bookingCode}</strong> • Mẫu số 541 (Ban hành theo quy định Bộ luật Dân sự 2015)
   </div>
 
-  <p class="legal-basis">- Căn cứ Bộ luật Dân sự số 91/2015/QH13 được Quốc hội nước CHXHCN Việt Nam thông qua ngày 24/11/2015;</p>
-  <p class="legal-basis">- Căn cứ Luật Giao thông đường bộ số 23/2008/QH12 và các quy chuẩn kỹ thuật an toàn đường bộ hiện hành;</p>
-  <p class="legal-basis">- Căn cứ Luật Giao dịch điện tử số 20/2023/QH15 về giá trị pháp lý của chứng từ và chữ ký điện tử;</p>
-  <p class="legal-basis">- Căn cứ Nghị định 100/2019/NĐ-CP và Nghị định 123/2021/NĐ-CP của Chính phủ về xử phạt vi phạm hành chính lĩnh vực giao thông;</p>
-  <p class="legal-basis">- Căn cứ nhu cầu đi lại thực tế và sự thỏa thuận tự nguyện, bình đẳng, đúng pháp luật giữa hai bên;</p>
+  ${(content?.legalBases ?? []).map((b) => `<p class="legal-basis">- Căn cứ ${esc(b.replace(/^Nhu cầu/, 'nhu cầu'))};</p>`).join('\n  ')}
 
   <p style="margin-top: 12px;">Hôm nay, ngày ${dayjs(rental.createdAt).format('DD')} tháng ${dayjs(rental.createdAt).format('MM')} năm ${dayjs(rental.createdAt).format('YYYY')}, tại Văn phòng Cơ sở Cho thuê Ô tô CarRental Mỹ Hào, chúng tôi gồm có:</p>
 
@@ -364,11 +368,11 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
   <div class="sub-item">• <strong>Quy chuẩn hoàn tiền cọc:</strong> Ngay sau khi Bên B hoàn trả xe và hai bên ký kết Biên bản nghiệm thu xe nguyên vẹn, Bên A có trách nhiệm hoàn trả 100% tiền đặt cọc cho Bên B (đối trừ tiền phụ phí xăng, rửa xe, vượt km nếu có).</div>
 
   <div class="article-title">ĐIỀU 3: ĐỊNH MỨC VẬN HÀNH VÀ CÁC PHỤ PHÍ PHÁT SINH</div>
-  <div class="sub-item">• <strong>Định mức quãng đường di chuyển:</strong> Giới hạn <strong>350 km/ngày</strong> (lũy kế theo số ngày thuê). Phụ phí vượt định mức: <strong>3.000 đ/km</strong> căn cứ theo đồng hồ Odometer chuẩn của xe.</div>
-  <div class="sub-item">• <strong>Phụ phí trả xe quá giờ:</strong> Mức <strong>70.000 đ/giờ</strong> đối với trường hợp trễ dưới 5 giờ (miễn phí 60 phút đầu). Trễ từ 5 giờ trở lên tính tròn thành 01 ngày thuê mới theo giá niêm yết hợp đồng.</div>
-  <div class="sub-item">• <strong>Quy định về nhiên liệu:</strong> Xe được bàn giao với mức nhiên liệu vạch nào thì Bên B hoàn trả tương ứng vạch đó. Thiếu hụt thu theo giá thị trường thời điểm trả + 50.000 đ phí hỗ trợ; thừa nhiên liệu cấn trừ công bằng cho Bên B.</div>
-  <div class="sub-item">• <strong>Phụ phí vệ sinh xe:</strong> Mức <strong>70.000 đ – 150.000 đ</strong> áp dụng khi xe hoàn trả có nhiều bùn đất sình lầy, cát biển, rác hoặc vấy bẩn khoang lái.</div>
-  <div class="sub-item">• <strong>Cấm hút thuốc & Phụ phí khử mùi:</strong> Nghiêm cấm hút thuốc lá, xì gà, vape, chở động vật sống hoặc hải sản, sầu riêng nặng mùi trong khoang xe. Vi phạm chịu phí khử mùi công nghệ Ozone: <strong>500.000 đ – 1.000.000 đ</strong>.</div>
+  <div class="sub-item">• <strong>Định mức quãng đường di chuyển:</strong> Giới hạn <strong>${feeText(fees?.kmLimitPerDay)} km/ngày</strong> (lũy kế theo số ngày thuê). Phụ phí vượt định mức: <strong>${feeText(fees?.excessKmRate)} đ/km</strong> căn cứ theo đồng hồ Odometer chuẩn của xe.</div>
+  <div class="sub-item">• <strong>Phụ phí trả xe quá giờ:</strong> Mức <strong>${feeText(fees?.lateFeePerHour)} đ/giờ</strong> đối với trường hợp trễ dưới 5 giờ (miễn phí 60 phút đầu). Trễ từ 5 giờ trở lên tính tròn thành 01 ngày thuê mới theo giá niêm yết hợp đồng.</div>
+  <div class="sub-item">• <strong>Quy định về nhiên liệu:</strong> Xe được bàn giao với mức nhiên liệu vạch nào thì Bên B hoàn trả tương ứng vạch đó. Thiếu hụt thu theo giá thị trường thời điểm trả + ${feeText(fees?.fuelServiceFee)} đ phí hỗ trợ; thừa nhiên liệu cấn trừ công bằng cho Bên B.</div>
+  <div class="sub-item">• <strong>Phụ phí vệ sinh xe:</strong> Mức <strong>${feeText(fees?.cleaningFeeMin)} đ – ${feeText(fees?.cleaningFeeMax)} đ</strong> áp dụng khi xe hoàn trả có nhiều bùn đất sình lầy, cát biển, rác hoặc vấy bẩn khoang lái.</div>
+  <div class="sub-item">• <strong>Cấm hút thuốc & Phụ phí khử mùi:</strong> Nghiêm cấm hút thuốc lá, xì gà, vape, chở động vật sống hoặc hải sản, sầu riêng nặng mùi trong khoang xe. Vi phạm chịu phí khử mùi công nghệ Ozone: <strong>${feeText(fees?.deodorizeFee)} đ</strong>.</div>
 
   <div class="article-title">ĐIỀU 4: TRÁCH NHIỆM XỬ LÝ VI PHẠM GIAO THÔNG VÀ PHẠT NGUỘI</div>
   <div class="sub-item">• <strong>Chịu trách nhiệm pháp luật:</strong> Bên B chịu hoàn toàn trách nhiệm hành chính và hình sự trước pháp luật đối với mọi lỗi vi phạm giao thông (vượt đèn đỏ, chạy quá tốc độ, đi sai làn, lấn tuyến, đỗ sai quy định...) phát sinh trong suốt thời gian thuê xe.</div>
@@ -533,11 +537,7 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
 
         {/* Legal bases notice */}
         <div className="bg-stone-50 rounded-lg p-3 border border-stone-200/80 text-xs text-stone-600 space-y-1">
-          <p>• <em>Căn cứ Bộ luật Dân sự số 91/2015/QH13 của Quốc hội nước CHXHCN Việt Nam;</em></p>
-          <p>• <em>Căn cứ Luật Giao thông đường bộ số 23/2008/QH12 và các quy chuẩn kỹ thuật an toàn;</em></p>
-          <p>• <em>Căn cứ Luật Giao dịch điện tử số 20/2023/QH15 về giá trị pháp lý của chữ ký và chứng từ điện tử;</em></p>
-          <p>• <em>Căn cứ Nghị định 100/2019/NĐ-CP và Nghị định 123/2021/NĐ-CP của Chính phủ về xử phạt vi phạm giao thông;</em></p>
-          <p>• <em>Căn cứ nhu cầu sử dụng thực tế và sự thỏa thuận tự nguyện, bình đẳng giữa hai bên;</em></p>
+          {(content?.legalBases ?? []).map((b) => <p key={b}>• <em>Căn cứ {b.replace(/^Nhu cầu/, 'nhu cầu')};</em></p>)}
         </div>
 
         {/* 2 Parties Info */}
@@ -697,14 +697,14 @@ export const LegalContractModal: React.FC<LegalContractModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <div className="p-2.5 rounded-lg border border-stone-200 bg-stone-50/60 space-y-1">
               <span className="font-medium text-stone-900">1. Giới hạn quãng đường & Quá giờ</span>
-              <p>• Định mức: <strong>350 km/ngày</strong> (lũy kế). Vượt mức tính: <strong>3.000 đ/km</strong>.</p>
-              <p>• Miễn phí 60 phút đầu. Trả trễ &lt; 5 giờ: <strong>70.000 đ/giờ</strong>; trễ &ge; 5 giờ: tính tròn 01 ngày thuê.</p>
+              <p>• Định mức: <strong>{feeText(fees?.kmLimitPerDay)} km/ngày</strong> (lũy kế). Vượt mức tính: <strong>{feeText(fees?.excessKmRate)} đ/km</strong>.</p>
+              <p>• Miễn phí 60 phút đầu. Trả trễ &lt; 5 giờ: <strong>{feeText(fees?.lateFeePerHour)} đ/giờ</strong>; trễ &ge; 5 giờ: tính tròn 01 ngày thuê.</p>
             </div>
             <div className="p-2.5 rounded-lg border border-stone-200 bg-stone-50/60 space-y-1">
               <span className="font-medium text-stone-900">2. Nhiên liệu, Vệ sinh & Khử mùi</span>
-              <p>• Nhiên liệu: Hoàn trả đúng vạch khi nhận. Thiếu thu theo giá thị trường + 50k phí nạp.</p>
-              <p>• Vệ sinh xe bẩn: <strong>70.000 đ – 150.000 đ</strong>.</p>
-              <p>• Cấm hút thuốc, cấm chở hải sản/sầu riêng: Phụ phí khử mùi Ozone: <strong>500.000 đ</strong>.</p>
+              <p>• Nhiên liệu: Hoàn trả đúng vạch khi nhận. Thiếu thu theo giá thị trường + {feeText(fees?.fuelServiceFee)} đ phí nạp.</p>
+              <p>• Vệ sinh xe bẩn: <strong>{feeText(fees?.cleaningFeeMin)} đ – {feeText(fees?.cleaningFeeMax)} đ</strong>.</p>
+              <p>• Cấm hút thuốc, cấm chở hải sản/sầu riêng: Phụ phí khử mùi Ozone: <strong>{feeText(fees?.deodorizeFee)} đ</strong>.</p>
             </div>
           </div>
         </div>

@@ -7,7 +7,7 @@ import { RentalExtend } from './admin/RentalExtend';
 import { RentalOpsPanel } from './admin/RentalOpsPanel';
 import { CashClosingPanel } from './admin/CashClosingPanel';
 
-import { loadFacility } from '../../facility';
+import { loadFacility, useRentalFees } from '../../facility';
 
 /** Mã ngân hàng (BIN) theo NAPAS của các ngân hàng phổ biến, dùng tạo mã VietQR */
 const DEPOSIT_BANKS = [
@@ -160,7 +160,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
   const [damageItems, setDamageItems] = useState<{ description: string; cost: number | null; photoPath: string; quoteRef?: string }[]>([]);
   const [cleaningFee, setCleaningFee] = useState<number>(0);
   const [deodorize, setDeodorize] = useState(false);
-  const [policy, setPolicy] = useState<FacilityPolicy | null>(null);
+  const [currentPolicy, setPolicy] = useState<FacilityPolicy | null>(null);
   // Giao xe tại bãi / hoàn tất tại quầy: khách có mặt ký biên bản giấy
   const [onSiteAction, setOnSiteAction] = useState<'activate' | 'finalize' | null>(null);
   const [onSiteSigned, setOnSiteSigned] = useState(false);
@@ -633,7 +633,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
       title: `Không thấy tiền cọc của đơn ${rental.bookingCode}`,
       content: (
         <div className="space-y-2 text-sm">
-          <p>Khách sẽ nhận thông báo kiểm tra lại giao dịch. Đơn quay về chờ cọc và tự huỷ nếu quá giờ nhận xe mà vẫn chưa có cọc.</p>
+          <p>Khách sẽ nhận thông báo kiểm tra lại giao dịch. Đơn quay về chờ cọc với hạn đặt cọc mới, quá hạn vẫn chưa có cọc thì tự huỷ.</p>
           <Input.TextArea rows={3} maxLength={300} placeholder="Ví dụ: sao kê đến 15:00 ngày 20/12 không có khoản nào ghi nội dung COC" onChange={(e) => { reason = e.target.value; }} aria-label="Lý do" />
         </div>
       ),
@@ -837,14 +837,17 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
     }
   };
 
+  // Phụ phí của phiếu theo hợp đồng khách đã ký, không theo mức sửa sau đó
+  const signedFees = useRentalFees(handoverBookingId);
+  const policy = useMemo(() => (currentPolicy && signedFees ? { ...currentPolicy, ...signedFees } : null), [currentPolicy, signedFees]);
+
   // Xem trước phụ phí theo bảng phụ phí; trả muộn tính theo giờ lưu phiếu nên để máy chủ tính
   const returnPreview = useMemo(() => {
     if (!policy || handoverTab !== 'CHECK_OUT') return null;
     const target = rentals.find((r) => r.id === handoverBookingId);
     const delivery = target?.handovers?.find((h: any) => (h.type ?? h.handoverType) === 'Delivery');
     if (!target || !delivery || handoverOdo == null || handoverFuel == null) return null;
-    const days = Math.max(1, Math.ceil(dayjs(target.endDate).diff(dayjs(target.startDate), 'hour') / 24));
-    const allowance = days * policy.kmLimitPerDay;
+    const allowance = target.rentalDays * policy.kmLimitPerDay + (target.addOnExtendedDistanceKm ?? 0);
     const excessKm = Math.max(0, handoverOdo - delivery.odometerKm - allowance);
     const shortPct = Math.max(0, delivery.fuelLevelPercent - handoverFuel);
     const fuel = shortPct > 0 ? Math.ceil((shortPct * policy.tankLitres) / 100) * policy.fuelPricePerLitre + policy.fuelServiceFee : 0;
@@ -1560,7 +1563,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                             <dd className="text-right">Tính theo giờ lưu phiếu</dd>
                           </dl>
                         ) : (
-                          <p className="text-amber-700">Không tải được bảng phụ phí; máy chủ vẫn tự tính khi lưu.</p>
+                          <p className={handoverBookingId ? 'text-amber-700' : 'text-stone-500'}>{handoverBookingId ? 'Không tải được bảng phụ phí; máy chủ vẫn tự tính khi lưu.' : 'Chọn đơn để xem mức phí theo hợp đồng của đơn đó.'}</p>
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
@@ -2329,7 +2332,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                 <div>
                   <h2 className="text-lg font-medium text-stone-900">Bảng phụ phí và hạn mức duyệt</h2>
                   <p className="text-xs text-stone-500 mt-0.5">
-                    Phiếu nghiệm thu tính vượt km, thiếu xăng, trả muộn và vệ sinh theo bảng này. Mức mới áp dụng cho phiếu lập sau khi lưu; mỗi lần lưu ghi nhật ký kèm giá trị cũ.
+                    Phiếu nghiệm thu tính vượt km, thiếu xăng, trả muộn và vệ sinh theo bảng này. Mức mới áp dụng cho hợp đồng ký sau khi lưu; hợp đồng đã ký giữ mức lúc ký, riêng giá xăng theo thời điểm trả xe. Mỗi lần lưu ghi nhật ký kèm giá trị cũ.
                     {policyForm?.updatedAt ? ` Sửa lần cuối ${dayjs(policyForm.updatedAt).format('HH:mm DD/MM/YYYY')}.` : ''}
                   </p>
                 </div>
@@ -2351,6 +2354,8 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                         ['damageStaffLimit', 'Bồi thường hư hỏng nhân viên tự lập tối đa', 'đ'],
                         ['maintenanceStaffLimit', 'Chi phí bảo dưỡng nhân viên tự chốt tối đa', 'đ'],
                         ['settlementResponseHours', 'Hạn khách xác nhận phiếu nghiệm thu', 'giờ'],
+                        ['depositHoldHours', 'Giữ xe chờ khách đặt cọc', 'giờ'],
+                        ['turnaroundHours', 'Khoảng nghỉ giữa hai chuyến của một xe', 'giờ'],
                         ['noShowGraceHours', 'Chờ khách đến nhận xe trước khi huỷ', 'giờ'],
                         ['overdueEscalationHours', 'Xe quá hạn bao lâu thì báo quản trị', 'giờ'],
                         ['overdueContactEveryHours', 'Xe quá hạn: liên hệ khách ít nhất mỗi', 'giờ'],
@@ -2370,7 +2375,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                       className="bg-brand-600 hover:bg-brand-700 font-medium rounded-lg h-10 px-6 mt-2"
                       onClick={() => modal.confirm({
                         title: 'Lưu bảng phụ phí mới?',
-                        content: 'Phiếu nghiệm thu lập từ bây giờ tính theo mức mới. Phiếu đã gửi khách giữ nguyên.',
+                        content: 'Hợp đồng ký từ bây giờ dùng mức mới. Hợp đồng đã ký và phiếu đã gửi khách giữ nguyên.',
                         okText: 'Lưu',
                         cancelText: 'Xem lại',
                         onOk: async () => {
@@ -2656,7 +2661,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                       <div className="text-stone-700">
                         {selectedRental.depositReportedAt
                           ? <>Khách báo đã chuyển khoản lúc {dayjs(selectedRental.depositReportedAt).format('HH:mm DD/MM/YYYY')}, nội dung <span className="font-mono">{selectedRental.depositReportReference}</span>. Đối chiếu sao kê trước khi xác nhận.</>
-                          : 'Khách chưa báo chuyển khoản. Nếu khách nộp cọc tại quầy, ghi nhận tiền mặt.'}
+                          : <>Khách chưa báo chuyển khoản{selectedRental.depositDueAt ? <>, hạn đặt cọc <strong>{dayjs(selectedRental.depositDueAt).format('HH:mm DD/MM/YYYY')}</strong></> : null}. Nếu khách nộp cọc tại quầy, ghi nhận tiền mặt.</>}
                       </div>
                       {selectedRental.hasDepositProof && <DepositProofImage rentalId={selectedRental.id} />}
                       {selectedRental.depositReportedAt && (
