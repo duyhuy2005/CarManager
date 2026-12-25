@@ -6,7 +6,7 @@ import { message } from '../../../antdStatic';
 export const PrivacyPolicySection: React.FC = () => (
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-3 text-sm text-slate-700 leading-relaxed">
         <h2 className="text-lg sm:text-xl font-bold text-slate-900">Chính sách bảo vệ dữ liệu cá nhân</h2>
-        <p>Cơ sở xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP. Phần này nói rõ cơ sở thu gì, dùng vào việc gì và bạn có quyền gì.</p>
+        <p>Cơ sở xử lý dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Phần này nói rõ cơ sở thu gì, dùng vào việc gì và bạn có quyền gì.</p>
         <h3 className="font-bold text-slate-900 pt-1">Dữ liệu cơ sở thu</h3>
         <p>Họ tên, ngày sinh, số điện thoại, email, địa chỉ; số CCCD, thông tin và ảnh giấy phép lái xe; lịch sử đặt xe, hợp đồng, biên bản giao nhận và các khoản thanh toán.</p>
         <h3 className="font-bold text-slate-900 pt-1">Mục đích</h3>
