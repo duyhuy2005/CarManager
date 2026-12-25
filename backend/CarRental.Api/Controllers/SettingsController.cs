@@ -30,6 +30,12 @@ public class SettingsController : ControllerBase
                 // Hạn mức nội bộ chỉ hiện cho nhân viên
                 DamageStaffLimit = isStaffSide ? p.DamageStaffLimit : (decimal?)null,
                 MaintenanceStaffLimit = isStaffSide ? p.MaintenanceStaffLimit : (decimal?)null,
+                // Mốc vận hành nội bộ: phải trả về đủ, nếu không lần lưu sau sẽ ghi đè bằng giá trị mặc định
+                SettlementResponseHours = isStaffSide ? p.SettlementResponseHours : (int?)null,
+                NoShowGraceHours = isStaffSide ? p.NoShowGraceHours : (int?)null,
+                OverdueEscalationHours = isStaffSide ? p.OverdueEscalationHours : (int?)null,
+                OverdueContactEveryHours = isStaffSide ? p.OverdueContactEveryHours : (int?)null,
+                p.DepositHoldHours, p.TurnaroundHours,
                 UpdatedAt = isStaffSide ? p.UpdatedAt : (DateTime?)null,
                 p.FacilityName, p.RepresentativeName, p.RepresentativeTitle, p.BusinessRegistration, p.FacilityAddress, p.Hotline,
                 // Tài khoản nhận cọc là thông tin công khai để khách chuyển khoản
@@ -71,6 +77,8 @@ public class SettingsController : ControllerBase
         current.NoShowGraceHours = dto.NoShowGraceHours;
         current.OverdueEscalationHours = dto.OverdueEscalationHours;
         current.OverdueContactEveryHours = dto.OverdueContactEveryHours;
+        current.DepositHoldHours = dto.DepositHoldHours;
+        current.TurnaroundHours = dto.TurnaroundHours;
         static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         current.FacilityName = dto.FacilityName.Trim();
         current.FacilityAddress = dto.FacilityAddress.Trim();
@@ -96,6 +104,6 @@ public class SettingsController : ControllerBase
             Timestamp = DateTime.UtcNow
         });
         await _context.SaveChangesAsync();
-        return Ok(new { success = true, message = "Đã lưu cài đặt. Phiếu nghiệm thu và hợp đồng lập từ bây giờ dùng thông tin mới." });
+        return Ok(new { success = true, message = "Đã lưu cài đặt. Hợp đồng ký từ bây giờ dùng mức mới; hợp đồng đã ký giữ nguyên mức phí lúc ký." });
     }
 }

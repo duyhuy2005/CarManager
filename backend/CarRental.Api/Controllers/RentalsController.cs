@@ -280,6 +280,7 @@ public class RentalsController : ControllerBase
                 r.DailyRateSnapshot,
                 r.BaseRentalFee,
                 r.DepositAmount,
+                r.DepositDueAt,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -504,6 +505,7 @@ public class RentalsController : ControllerBase
                 r.DailyRateSnapshot,
                 r.BaseRentalFee,
                 r.DepositAmount,
+                r.DepositDueAt,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -928,6 +930,7 @@ public class RentalsController : ControllerBase
 
         rental.Status = RentalStatus.Confirmed;
         rental.ConfirmedAt = DateTime.UtcNow;
+        rental.DepositDueAt = await NewDepositDueAsync(rental);
         // Nhân viên duyệt đơn chưa có người phụ trách thì nhận luôn đơn đó: thông báo sau này về đúng người,
         // bộ lọc "Tôi phụ trách" có dữ liệu. Quản trị duyệt thì để trống cho nhân viên nhận.
         if (rental.AssignedStaffId == null && User.IsInRole("Staff"))
@@ -941,7 +944,7 @@ public class RentalsController : ControllerBase
         }
 
         Notifier.Add(_context, rental, "RENTAL_CONFIRMED", "Đơn thuê đã được duyệt",
-            $"Cơ sở đã duyệt đơn thuê xe nhận lúc {Notifier.Vn(rental.StartDate)}. Bước tiếp theo: ký hợp đồng điện tử và đặt cọc {rental.DepositAmount:N0} đ trên trang Chuyến của tôi. Quá giờ nhận xe 2 tiếng chưa cọc, đơn tự huỷ.");
+            $"Cơ sở đã duyệt đơn thuê xe nhận lúc {Notifier.Vn(rental.StartDate)}. Bước tiếp theo: ký hợp đồng điện tử và đặt cọc {rental.DepositAmount:N0} đ trên trang Chuyến của tôi trước {Notifier.Vn(rental.DepositDueAt.Value)}. Quá hạn này đơn tự huỷ và xe mở lại cho khách khác.");
         Audit("CONFIRM_RENTAL", rental);
         await _context.SaveChangesAsync();
 
@@ -1131,7 +1134,7 @@ public class RentalsController : ControllerBase
 
     /// <summary>
     /// Nhân viên đối chiếu sao kê không thấy tiền cọc khách báo đã chuyển: gỡ báo cáo, báo khách.
-    /// Đơn trở lại hàng chờ cọc và tự huỷ nếu quá giờ nhận xe mà vẫn chưa có cọc.
+    /// Đơn trở lại hàng chờ cọc với hạn đặt cọc mới, quá hạn mà vẫn chưa có cọc thì tự huỷ.
     /// </summary>
     [Authorize(Roles = "Admin,Staff")]
     [HttpPost("{id}/reject-deposit-report")]
@@ -1149,8 +1152,9 @@ public class RentalsController : ControllerBase
         rental.DepositReportedAt = null;
         rental.DepositReportReference = null;
         rental.DepositProofPath = null;
+        rental.DepositDueAt = await NewDepositDueAsync(rental);
         Notifier.Add(_context, rental, "DEPOSIT_REPORT_REJECTED", "Cơ sở chưa nhận được tiền cọc",
-            $"Đối chiếu sao kê chưa thấy khoản chuyển cọc {rental.DepositAmount:N0} đ: {reason} Kiểm tra lại giao dịch rồi báo lại, hoặc nộp cọc tại cơ sở. Quá giờ nhận xe mà chưa có cọc thì đơn tự huỷ.");
+            $"Đối chiếu sao kê chưa thấy khoản chuyển cọc {rental.DepositAmount:N0} đ: {reason} Kiểm tra lại giao dịch rồi báo lại, hoặc nộp cọc tại cơ sở trước {Notifier.Vn(rental.DepositDueAt.Value)}. Quá hạn này mà chưa có cọc thì đơn tự huỷ.");
         await _context.SaveChangesAsync();
         return Ok(new { success = true, message = "Đã gỡ báo chuyển cọc và báo cho khách." });
     }
@@ -1241,6 +1245,7 @@ public class RentalsController : ControllerBase
         if (role == UserRole.Customer.ToString() && rental.CustomerId != currentUserId) return Forbid();
 
         var json = rental.Contract?.SignedSnapshotJson;
+        var fees = ContractTerms.FeesFor(rental.Contract, await FacilityPolicy.LoadAsync(_context));
         // Phụ lục gia hạn: bản hợp đồng đã ký giữ nguyên (còn khớp chữ ký), mỗi lần gia hạn là một phụ lục riêng
         var appendices = await _context.RentalFollowUps.AsNoTracking()
             .Where(f => f.RentalId == id && f.Kind == FollowUpKind.Extension)
@@ -1251,6 +1256,8 @@ public class RentalsController : ControllerBase
         {
             success = true,
             appendices,
+            fees,
+            legalBases = ContractTerms.LegalBasesFor(rental.Contract),
             contractCode = rental.Contract?.ContractCode,
             signedAt = rental.Contract?.CustomerSignedAt ?? rental.Contract?.SignedAt,
             signatureSha256 = rental.Contract?.SignatureSha256,
@@ -1267,6 +1274,16 @@ public class RentalsController : ControllerBase
                 HasLicensePhoto = !string.IsNullOrEmpty(rental.Customer?.DrivingLicenseFrontImageUrl)
             }
         });
+    }
+
+    /// <summary>Bảng phụ phí áp dụng cho riêng đơn này: theo hợp đồng đã ký, chưa ký thì theo cài đặt hiện tại</summary>
+    [HttpGet("{id}/fees")]
+    public async Task<IActionResult> GetRentalFees(int id)
+    {
+        var rental = await _context.Rentals.AsNoTracking().Include(r => r.Contract).FirstOrDefaultAsync(r => r.Id == id);
+        if (rental == null || (User.IsInRole("Customer") && rental.CustomerId != CurrentUserIdOrZero()))
+            return NotFound(new { success = false, message = "Không tìm thấy đơn thuê." });
+        return Ok(new { success = true, data = ContractTerms.FeesFor(rental.Contract, await FacilityPolicy.LoadAsync(_context)) });
     }
 
     /// <summary>
@@ -1821,7 +1838,8 @@ public class RentalsController : ControllerBase
         var deliveryRecord = rental.HandoverRecords.FirstOrDefault(h => h.HandoverType == HandoverType.Delivery);
         var deliveryKm = deliveryRecord?.OdometerKm ?? rental.Vehicle?.CurrentOdometerKm ?? 0;
         var deliveryFuel = deliveryRecord?.FuelLevelPercent ?? 100;
-        var policy = await FacilityPolicy.LoadAsync(_context);
+        // Phí theo hợp đồng khách đã ký, không theo bảng phí sửa sau đó
+        var policy = await ContractTerms.PolicyForAsync(_context, rental.Contract);
 
         // Phiếu nghiệm thu đã gửi khách thì khoá: chỉ được hoàn tất đúng theo phiếu đó, hoặc Admin điều chỉnh có lý do
         var handover = rental.HandoverRecords.FirstOrDefault(h => h.HandoverType == HandoverType.Return);
@@ -2227,9 +2245,16 @@ public class RentalsController : ControllerBase
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
         // Bên A và tài khoản nhận cọc lúc ký được chụp lại: sửa cài đặt sau này không làm đổi hợp đồng đã ký
         var facility = await FacilityPolicy.LoadAsync(_context);
+        var fees = ContractFees.From(facility);
+        if (!string.IsNullOrEmpty(request.FeesStamp) && request.FeesStamp != fees.Stamp)
+        {
+            return Conflict(new { success = false, message = "Cơ sở vừa đổi bảng phụ phí nên Điều 3 đã khác bản bạn đang đọc. Mở lại hợp đồng, đọc mức mới rồi ký." });
+        }
         var snapshotJson = System.Text.Json.JsonSerializer.Serialize(new
         {
-            TermsVersion = "541-2026-12",
+            TermsVersion = ContractTerms.Version,
+            ContractTerms.LegalBases,
+            Fees = fees,
             rental.BookingCode,
             Vehicle = new { rental.Vehicle?.LicensePlate, rental.Vehicle?.Make, rental.Vehicle?.Model },
             rental.StartDate,
@@ -2366,6 +2391,10 @@ public class RentalsController : ControllerBase
 
     private static string? FirstFilled(params string?[] values) =>
         values.Select(v => v?.Trim()).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    /// <summary>Hạn đặt cọc mới tính từ bây giờ theo cài đặt của cơ sở</summary>
+    private async Task<DateTime> NewDepositDueAsync(Rental rental) =>
+        RentalRules.DepositDueAt(DateTime.UtcNow, rental.StartDate, (await FacilityPolicy.LoadAsync(_context)).DepositHoldHours);
 
     /// <summary>Khoá theo xe trong giao dịch hiện tại (sp_getapplock), để hai thao tác giữ lịch cùng một xe chạy lần lượt.</summary>
     private async Task LockVehicleAsync(int vehicleId)
@@ -2650,6 +2679,8 @@ public class RentalsController : ControllerBase
             TransactionTime = now
         };
         _context.FinancialTransactions.Add(tx);
+        // Ghi lại đơn để đối chiếu dấu phiên bản: hai người cùng bấm thu một khoản thì người sau bị từ chối, không ghi sổ hai lần
+        _context.Entry(rental).Property(r => r.CreatedAt).IsModified = true;
         if (type == TransactionType.DepositRefund) rental.IsDepositRefunded = true;
         if (type == TransactionType.DepositRefund)
             Notifier.Add(_context, rental, "DEPOSIT_REFUNDED", "Cơ sở đã hoàn cọc", $"Cơ sở đã chuyển trả {tx.Amount:N0} đ tiền cọc, mã giao dịch {tx.ReferenceCode}. Kiểm tra tài khoản của bạn; chưa thấy tiền thì liên hệ cơ sở.");
@@ -2690,6 +2721,7 @@ public class RentalsController : ControllerBase
                     return BadRequest(new { success = false, message = "Chỉ huỷ được tiền cọc khi đơn đang ở bước đã cọc, chưa giao xe và chưa có khoản thu nào khác." });
                 rental.Status = RentalStatus.Confirmed;
                 rental.DepositedAt = null;
+                rental.DepositDueAt = await NewDepositDueAsync(rental);
                 break;
             case TransactionType.DepositDeduction:
                 return BadRequest(new { success = false, message = "Khoản đối trừ cọc đi theo phiếu nghiệm thu đã khách ký, không huỷ riêng được." });
@@ -2738,7 +2770,7 @@ public class RentalsController : ControllerBase
         if (newEnd < DateTime.UtcNow)
             return BadRequest(new { success = false, message = "Giờ trả mới đã qua. Đơn trễ hạn thì tính phí trễ giờ khi nhận xe." });
 
-        var (conflict, why) = await _conflictValidator.CheckConflictAsync(rental.VehicleId, rental.EndDate, newEnd, excludeRentalId: rental.Id, forRental: false);
+        var (conflict, why) = await _conflictValidator.CheckConflictAsync(rental.VehicleId, rental.EndDate, newEnd, excludeRentalId: rental.Id, forRental: false, extension: true);
         if (conflict) return Conflict(new { success = false, message = why ?? "Xe đã có lịch khác trong thời gian gia hạn." });
         var docProblem = await _conflictValidator.DocumentProblemAsync(rental.VehicleId, newEnd);
         if (docProblem != null) return BadRequest(new { success = false, message = docProblem });
@@ -2925,7 +2957,7 @@ public class RentalsController : ControllerBase
             return BadRequest(new { success = false, message = "Giờ trả mới phải sau giờ trả hiện tại, tối đa thêm 30 ngày." });
         if (await _context.RentalFollowUps.AnyAsync(f => f.RentalId == id && f.Kind == FollowUpKind.ExtensionRequest && f.HandledAt == null))
             return BadRequest(new { success = false, message = "Bạn đã gửi một yêu cầu gia hạn, cơ sở đang xử lý." });
-        var (conflict, _) = await _conflictValidator.CheckConflictAsync(rental.VehicleId, rental.EndDate, newEnd, excludeRentalId: rental.Id, forRental: false);
+        var (conflict, _) = await _conflictValidator.CheckConflictAsync(rental.VehicleId, rental.EndDate, newEnd, excludeRentalId: rental.Id, forRental: false, extension: true);
         if (conflict)
             return BadRequest(new { success = false, message = "Xe đã có lịch khác trong thời gian bạn muốn gia hạn. Liên hệ cơ sở để được tư vấn." });
         var note = request.Note?.Trim();
@@ -3222,6 +3254,8 @@ public class SignContractRequest
     public string? DrivingLicenseNumber { get; set; }
     public string? Address { get; set; }
     public string? CustomerNotes { get; set; }
+    /// <summary>Dấu bộ phí khách đã đọc (lấy từ contract-content)</summary>
+    public string? FeesStamp { get; set; }
 }
 
 public class CreateRentalRequest
