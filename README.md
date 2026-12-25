@@ -4,6 +4,7 @@ Hệ thống quản lý và cho thuê ô tô tự lái cho một cơ sở ở M�
 
 - **Trang khách hàng:** tìm xe trống theo giờ, đặt xe, đặt cọc chuyển khoản kèm ảnh biên lai, ký hợp đồng điện tử, theo dõi chuyến, gia hạn, quyết toán, hoá đơn và đánh giá xe.
 - **Cổng quản trị và nhân viên:** bảng điều phối, duyệt đơn, giao nhận xe có ảnh bàn giao, quản lý xe và giấy tờ, bảo dưỡng, khách hàng, chủ xe ký gửi, sổ quỹ, lãi lỗ, khấu hao, nhật ký kiểm toán.
+- **Ứng dụng điện thoại:** khách đặt và theo dõi chuyến; nhân viên duyệt đơn, giao nhận xe, chốt quỹ ngay tại bãi.
 
 ## Công nghệ
 
@@ -11,6 +12,7 @@ Hệ thống quản lý và cho thuê ô tô tự lái cho một cơ sở ở M�
 |---|---|
 | Backend | ASP.NET Core 8 Web API, Entity Framework Core 8, SQL Server, JWT, BCrypt |
 | Frontend | React 19, TypeScript, Vite, Ant Design 6, Tailwind CSS |
+| Mobile | Expo SDK 58, React Native 0.88, TypeScript |
 
 ## Cấu trúc thư mục
 
@@ -32,6 +34,7 @@ CarManager/
 │   ├── components/shared/       Thành phần dùng chung hai phía
 │   ├── api.ts                   Lớp gọi API
 │   └── types.ts                 Kiểu dữ liệu dùng chung
+├── mobile/src/                  Ứng dụng điện thoại, xem mobile/README.md
 └── docs/                        Sơ đồ use case, ảnh mẫu bàn giao xe
 ```
 
@@ -71,6 +74,10 @@ npm run dev
 Mở `http://localhost:5173` để vào trang khách, `http://localhost:5173/quan-tri` để vào cổng quản trị.
 
 Nếu backend chạy ở địa chỉ khác, chép `frontend/.env.example` thành `frontend/.env.local` và sửa `VITE_API_BASE_URL`.
+
+### 3. Ứng dụng điện thoại
+
+Xem [mobile/README.md](mobile/README.md).
 
 ### Tài khoản dùng thử
 
