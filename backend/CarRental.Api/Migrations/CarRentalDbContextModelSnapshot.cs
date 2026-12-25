@@ -167,6 +167,9 @@ namespace CarRental.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("DepositHoldHours")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("ExcessKmRate")
                         .HasColumnType("decimal(18,2)");
 
@@ -220,6 +223,9 @@ namespace CarRental.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TankLitres")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TurnaroundHours")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -1604,6 +1610,9 @@ namespace CarRental.Api.Migrations
                     b.Property<decimal>("DepositDeductedAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("DepositDueAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("DepositProofPath")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -1782,6 +1791,8 @@ namespace CarRental.Api.Migrations
                             t.Property("DepositAmount");
 
                             t.Property("DepositDeductedAmount");
+
+                            t.Property("DepositDueAt");
 
                             t.Property("DepositReconcilePending");
 

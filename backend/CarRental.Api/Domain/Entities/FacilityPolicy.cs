@@ -43,6 +43,10 @@ public class FacilityPolicy
     public int OverdueEscalationHours { get; set; } = 24;
     /// <summary>Xe đang quá hạn: nhân viên phải liên hệ khách ít nhất mỗi chừng này giờ</summary>
     public int OverdueContactEveryHours { get; set; } = 12;
+    /// <summary>Đơn đã duyệt được giữ xe chờ cọc bao nhiêu giờ; quá hạn thì tự huỷ để trả lịch xe</summary>
+    public int DepositHoldHours { get; set; } = 24;
+    /// <summary>Khoảng nghỉ giữa hai chuyến của cùng một xe để nghiệm thu, rửa và kiểm tra xe</summary>
+    public int TurnaroundHours { get; set; } = 2;
 
     // ===== Thông tin pháp lý của cơ sở, in lên hợp đồng (để trống thì hợp đồng in dòng chấm để điền tay) =====
     [MaxLength(150)] public string FacilityName { get; set; } = "Cơ sở cho thuê ô tô CarRental Mỹ Hào";
@@ -80,6 +84,8 @@ public class FacilityPolicy
         if (NoShowGraceHours is < 1 or > 48) return "Thời gian chờ khách đến nhận xe từ 1 đến 48 giờ.";
         if (OverdueEscalationHours is < 2 or > 168) return "Mốc báo quản trị khi xe quá hạn từ 2 đến 168 giờ.";
         if (OverdueContactEveryHours is < 2 or > 48) return "Chu kỳ liên hệ khách khi xe quá hạn từ 2 đến 48 giờ.";
+        if (DepositHoldHours is < 1 or > 168) return "Thời gian giữ xe chờ cọc từ 1 đến 168 giờ.";
+        if (TurnaroundHours is < 0 or > 24) return "Khoảng nghỉ giữa hai chuyến từ 0 đến 24 giờ.";
         if (CleaningFeeMin > CleaningFeeMax) return "Phí vệ sinh tối thiểu không được lớn hơn tối đa.";
         if (string.IsNullOrWhiteSpace(FacilityName) || FacilityName.Length > 150) return "Tên cơ sở từ 1 đến 150 ký tự.";
         if (string.IsNullOrWhiteSpace(FacilityAddress) || FacilityAddress.Length > 255) return "Địa chỉ cơ sở từ 1 đến 255 ký tự.";
