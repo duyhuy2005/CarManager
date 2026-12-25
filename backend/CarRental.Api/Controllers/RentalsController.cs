@@ -183,7 +183,14 @@ public class RentalsController : ControllerBase
         return File(stream, contentType);
     }
 
-    /// <summary>Xem ảnh biên bản: nhân viên, hoặc đúng khách của đơn. Chỉ trả ảnh đang gắn trong biên bản của đơn.</summary>
+    private static string[] DamagePhotos(VehicleDamage damage)
+    {
+        if (string.IsNullOrWhiteSpace(damage.SecurePhotoPathsJson)) return Array.Empty<string>();
+        try { return System.Text.Json.JsonSerializer.Deserialize<string[]>(damage.SecurePhotoPathsJson) ?? Array.Empty<string>(); }
+        catch (System.Text.Json.JsonException) { return Array.Empty<string>(); }
+    }
+
+    /// <summary>Xem ảnh biên bản: nhân viên, hoặc đúng khách của đơn. Chỉ trả ảnh đang gắn trong biên bản hoặc vết hỏng của đơn.</summary>
     [HttpGet("{id}/handover-photo")]
     [Authorize]
     public async Task<IActionResult> GetHandoverPhoto(int id, [FromQuery] string path)
@@ -194,7 +201,8 @@ public class RentalsController : ControllerBase
         if (User.IsInRole("Customer") && rental.CustomerId != userId) return Forbid();
         var attached = rental.HandoverRecords.SelectMany(h => new[] { h.FrontImageUrl, h.RearImageUrl, h.LeftSideImageUrl, h.RightSideImageUrl, h.DashboardImageUrl });
         // Nhân viên xem được ảnh vừa tải (chưa gửi kèm biên bản); khách chỉ xem ảnh đã gắn vào biên bản
-        var allowed = attached.Contains(path) || (!User.IsInRole("Customer") && IsOwnHandoverPhoto(path, id) && !string.IsNullOrWhiteSpace(path));
+        var damages = await _context.VehicleDamages.AsNoTracking().Where(d => d.RentalId == id && d.HandoverRecordId != null).ToListAsync();
+        var allowed = attached.Contains(path) || damages.Any(d => DamagePhotos(d).Contains(path)) || (!User.IsInRole("Customer") && IsOwnHandoverPhoto(path, id) && !string.IsNullOrWhiteSpace(path));
         if (!allowed) return NotFound();
         var (stream, contentType, _) = await _storage.GetFileStreamAsync(path);
         if (stream == null) return NotFound();
@@ -565,6 +573,15 @@ public class RentalsController : ControllerBase
                     t.ReferenceCode,
                     Notes = isCustomer ? null : t.Notes,
                     t.TransactionTime
+                }),
+                // Khách cần thấy từng vết, ảnh và số tiền trước khi đồng ý phiếu nghiệm thu
+                Damages = r.Damages.Where(d => d.HandoverRecordId != null).OrderBy(d => d.Id).Select(d => new
+                {
+                    d.Id,
+                    d.Description,
+                    Cost = d.CompensationChargedToCustomer,
+                    d.RepairQuoteRef,
+                    Photos = DamagePhotos(d)
                 }),
                 Handovers = handoversList
             }
