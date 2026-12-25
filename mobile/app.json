@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "CarRental Mỹ Hào",
+    "slug": "carrental-myhao",
+    "scheme": "carrentalmyhao",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.carrental.myhao"
+    },
+    "android": {
+      "package": "vn.carrental.myhao",
+      "adaptiveIcon": {
+        "backgroundColor": "#007a3d",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      ["expo-router", { "asyncRoutes": { "web": false } }],
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-image",
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#007a3d" }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CarRental cần mở thư viện ảnh để bạn chọn ảnh GPLX, biên lai chuyển cọc hoặc ảnh hiện trạng xe.",
+          "cameraPermission": "CarRental cần dùng máy ảnh để chụp GPLX, biên lai chuyển cọc hoặc ảnh hiện trạng xe.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
