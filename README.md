@@ -5,6 +5,8 @@ Hệ thống quản lý và cho thuê ô tô tự lái cho một cơ sở ở M�
 - **Trang khách hàng:** tìm xe trống theo giờ, đặt xe, đặt cọc chuyển khoản kèm ảnh biên lai, ký hợp đồng điện tử, theo dõi chuyến, gia hạn, quyết toán, hoá đơn và đánh giá xe.
 - **Cổng quản trị và nhân viên:** bảng điều phối, duyệt đơn, giao nhận xe có ảnh bàn giao, quản lý xe và giấy tờ, bảo dưỡng, khách hàng, chủ xe ký gửi, sổ quỹ, lãi lỗ, khấu hao, nhật ký kiểm toán.
 - **Ứng dụng điện thoại:** khách đặt và theo dõi chuyến; nhân viên duyệt đơn, giao nhận xe, chốt quỹ ngay tại bãi.
+- **Quy tắc giữ xe:** đơn đã duyệt giữ xe 24 giờ chờ đặt cọc, quá hạn thì tự huỷ; giữa hai chuyến của một xe cách nhau ít nhất 2 giờ. Hai mốc này sửa được trong Cài đặt cơ sở.
+- **Phụ phí:** hợp đồng lưu mức phí tại lúc ký, đổi bảng phí về sau không ảnh hưởng hợp đồng đã ký.
 
 ## Công nghệ
 
