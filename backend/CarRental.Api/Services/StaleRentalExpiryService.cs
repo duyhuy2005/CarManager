@@ -6,14 +6,13 @@ using CarRental.Api.Infrastructure.Data;
 namespace CarRental.Api.Services;
 
 /// <summary>
-/// Tác vụ nền: đơn chờ duyệt hoặc đã duyệt mà quá giờ nhận xe 2 tiếng chưa cọc thì tự huỷ, trả lịch xe.
+/// Tác vụ nền: đơn đã duyệt mà quá hạn đặt cọc, hoặc đơn chờ duyệt mà quá giờ nhận xe 2 tiếng, thì tự đóng để trả lịch xe.
 /// Đơn khách đã báo chuyển khoản cọc thì để nhân viên đối chiếu, không tự huỷ.
 /// Đơn đã nhận xe về mà khách quá hạn không xác nhận cũng không khiếu nại thì tự hoàn tất theo phiếu đã gửi.
 /// </summary>
 public class StaleRentalExpiryService : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan Grace = TimeSpan.FromHours(2);
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<StaleRentalExpiryService> _logger;
 
@@ -131,23 +130,25 @@ public class StaleRentalExpiryService : BackgroundService
     {
         using var scope = _scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CarRentalDbContext>();
-        var cutoff = DateTime.UtcNow - Grace;
+        var now = DateTime.UtcNow;
+        var cutoff = now - RentalRules.UnpaidPickupGrace;
         var stale = await db.Rentals
             .Include(r => r.Contract)
             .Where(r => (r.Status == RentalStatus.PendingConfirmation || r.Status == RentalStatus.Confirmed)
                         && r.DepositReportedAt == null
-                        && r.StartDate < cutoff
+                        && (r.StartDate < cutoff || (r.Status == RentalStatus.Confirmed && r.DepositDueAt != null && r.DepositDueAt < now))
                         && !r.Transactions.Any(t => t.TransactionType == TransactionType.DepositPayment))
             .ToListAsync(ct);
         if (stale.Count == 0) return 0;
 
-        var now = DateTime.UtcNow;
         foreach (var r in stale)
         {
             var wasPending = r.Status == RentalStatus.PendingConfirmation;
             r.Status = wasPending ? RentalStatus.Rejected : RentalStatus.Cancelled;
             r.CancelledAt = now;
-            var reason = wasPending ? "Hệ thống tự từ chối: quá giờ nhận xe mà đơn chưa được duyệt." : "Hệ thống tự huỷ: quá giờ nhận xe mà chưa nhận cọc.";
+            var reason = wasPending ? "Hệ thống tự từ chối: quá giờ nhận xe mà đơn chưa được duyệt."
+                : r.DepositDueAt is DateTime due && due < now ? $"Hệ thống tự huỷ: quá hạn đặt cọc {Notifier.Vn(due)} mà chưa nhận cọc."
+                : "Hệ thống tự huỷ: quá giờ nhận xe mà chưa nhận cọc.";
             if (wasPending) r.RejectionReason = reason;
             else r.CustomerNotes = string.IsNullOrWhiteSpace(r.CustomerNotes) ? reason : r.CustomerNotes + " | " + reason;
             if (r.Contract != null && r.Contract.ClosedAt == null)
@@ -166,7 +167,7 @@ public class StaleRentalExpiryService : BackgroundService
             });
         }
         await db.SaveChangesAsync(ct);
-        _logger.LogInformation("Đã tự đóng {Count} đơn quá giờ nhận xe", stale.Count);
+        _logger.LogInformation("Đã tự đóng {Count} đơn quá hạn đặt cọc hoặc quá giờ nhận xe", stale.Count);
         return stale.Count;
     }
 }

@@ -15,6 +15,7 @@ public interface IScheduleConflictValidator
     /// <param name="requestedStart">Bắt đầu tính (Inclusive)</param>
     /// <param name="requestedEnd">Kết thúc không tính (Exclusive)</param>
     /// <param name="excludeRentalId">Loại trừ đơn thuê hiện tại nếu đang cập nhật chính nó</param>
+    /// <param name="extension">Kéo dài đơn đang có: chừa khoảng nghỉ trước chuyến kế tiếp, không xét lại chuyến trước</param>
     /// <returns>IsConflict (true nếu bị trùng lịch), ConflictReason (lý do cụ thể)</returns>
     Task<(bool IsConflict, string? ConflictReason)> CheckConflictAsync(
         int vehicleId,
@@ -22,7 +23,8 @@ public interface IScheduleConflictValidator
         DateTime requestedEnd,
         int? excludeRentalId = null,
         bool forRental = true,
-        int? excludeBlockId = null);
+        int? excludeBlockId = null,
+        bool extension = false);
 
     /// <summary>
     /// Trả về lý do nếu đăng kiểm hoặc bảo hiểm bắt buộc của xe chưa khai báo hoặc hết hạn trước thời điểm until; null nếu đủ và còn hạn.
@@ -73,7 +75,8 @@ public class ScheduleConflictValidator : IScheduleConflictValidator
         DateTime requestedEnd,
         int? excludeRentalId = null,
         bool forRental = true,
-        int? excludeBlockId = null)
+        int? excludeBlockId = null,
+        bool extension = false)
     {
         if (requestedStart >= requestedEnd)
         {
@@ -91,20 +94,26 @@ public class ScheduleConflictValidator : IScheduleConflictValidator
         // Quy ước nửa mở [Start, End): Hai khoảng thời gian giao nhau khi và chỉ khi:
         // Existing.Start < Requested.End AND Requested.Start < Existing.End
 
-        // 1. Kiểm tra xung đột với các Đơn thuê xe đang chiếm lịch
+        // 1. Kiểm tra xung đột với các Đơn thuê xe đang chiếm lịch.
+        // Giữa hai chuyến phải có khoảng nghỉ để nghiệm thu và chuẩn bị xe; lịch bảo dưỡng thì xếp sát được.
+        var turnaround = forRental || extension ? await TurnaroundHoursAsync() : 0;
+        var paddedEnd = requestedEnd.AddHours(turnaround);
+        var paddedStart = extension ? requestedStart : requestedStart.AddHours(-turnaround);
         var conflictingRental = await _context.Rentals
             .AsNoTracking()
             .Where(r => r.VehicleId == vehicleId
                         && (!excludeRentalId.HasValue || r.Id != excludeRentalId.Value)
                         && HoldingScheduleStatuses.Contains(r.Status)
-                        && r.StartDate < requestedEnd
-                        && requestedStart < r.EndDate)
+                        && r.StartDate < paddedEnd
+                        && paddedStart < r.EndDate)
             .Select(r => new { r.BookingCode, r.StartDate, r.EndDate, r.Status })
             .FirstOrDefaultAsync();
 
         if (conflictingRental != null)
         {
-            return (true, $"Xe đã có khách đặt giữ chỗ từ {conflictingRental.StartDate.AddHours(7):dd/MM/yyyy HH:mm} đến {conflictingRental.EndDate.AddHours(7):dd/MM/yyyy HH:mm}.");
+            var touching = conflictingRental.StartDate >= requestedEnd || requestedStart >= conflictingRental.EndDate;
+            return (true, $"Xe đã có khách đặt giữ chỗ từ {conflictingRental.StartDate.AddHours(7):dd/MM/yyyy HH:mm} đến {conflictingRental.EndDate.AddHours(7):dd/MM/yyyy HH:mm}."
+                + (touching ? $" Giữa hai chuyến cần {turnaround} giờ để kiểm tra và vệ sinh xe." : ""));
         }
 
         // 1b. Xe quá hạn chưa trả vẫn đang ở ngoài dù lịch trên đơn đã hết.
@@ -145,6 +154,9 @@ public class ScheduleConflictValidator : IScheduleConflictValidator
 
         return (false, null);
     }
+
+    private int? _turnaroundHours;
+    private async Task<int> TurnaroundHoursAsync() => _turnaroundHours ??= (await FacilityPolicy.LoadAsync(_context)).TurnaroundHours;
 
     public async Task<string?> DocumentProblemAsync(int vehicleId, DateTime until)
     {
@@ -202,17 +214,18 @@ public class ScheduleConflictValidator : IScheduleConflictValidator
     {
         var result = new List<BlockedIntervalDto>();
 
-        // Lấy các đơn thuê trùng trong khoảng
+        // Lấy các đơn thuê trùng trong khoảng, gồm cả khoảng nghỉ trước và sau chuyến để khách chọn giờ khớp với lúc đặt
+        var turnaround = await TurnaroundHoursAsync();
         var rentals = await _context.Rentals
             .AsNoTracking()
             .Where(r => r.VehicleId == vehicleId
                         && HoldingScheduleStatuses.Contains(r.Status)
-                        && r.StartDate < toDate
-                        && fromDate < r.EndDate)
+                        && r.StartDate.AddHours(-turnaround) < toDate
+                        && fromDate < r.EndDate.AddHours(turnaround))
             .Select(r => new BlockedIntervalDto
             {
-                Start = r.StartDate,
-                End = r.EndDate,
+                Start = r.StartDate.AddHours(-turnaround),
+                End = r.EndDate.AddHours(turnaround),
                 Reason = "Đã có khách đặt thuê",
                 Type = "Rental"
             })

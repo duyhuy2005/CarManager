@@ -38,6 +38,17 @@ public static class RentalRules
         RentalStatus.PendingConfirmation, RentalStatus.Confirmed, RentalStatus.Deposited, RentalStatus.InProgress
     };
 
+    /// <summary>Quá giờ nhận xe chừng này mà chưa cọc hoặc chưa duyệt thì đơn tự đóng</summary>
+    public static readonly TimeSpan UnpaidPickupGrace = TimeSpan.FromHours(2);
+
+    /// <summary>Hạn đặt cọc tính từ lúc duyệt đơn, không muộn hơn mốc tự huỷ sau giờ nhận xe</summary>
+    public static DateTime DepositDueAt(DateTime fromUtc, DateTime pickupUtc, int holdHours)
+    {
+        var due = fromUtc.AddHours(holdHours);
+        var latest = pickupUtc + UnpaidPickupGrace;
+        return due < latest ? due : latest;
+    }
+
     public static decimal DeliveryFee(DeliveryMethod method, decimal km) =>
         method == DeliveryMethod.DoorDelivery ? Math.Max(DeliveryMinimum, Math.Ceiling(km) * DeliveryPerKm) : 0m;
 }

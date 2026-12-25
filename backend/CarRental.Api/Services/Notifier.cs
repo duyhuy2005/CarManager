@@ -62,13 +62,24 @@ public static class Notifier
     private static string Cut(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 
     /// <summary>
-    /// Nhắc khách trước giờ nhận, giờ trả, khi quá hạn trả xe và trước hạn xác nhận phiếu nghiệm thu.
+    /// Nhắc khách trước hạn đặt cọc, giờ nhận, giờ trả, khi quá hạn trả xe và trước hạn xác nhận phiếu nghiệm thu.
     /// </summary>
     public static async Task<int> RemindAsync(CarRentalDbContext db, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
         var count = 0;
         var policyHours = await db.FacilityPolicies.Select(p => (int?)p.OverdueContactEveryHours).FirstOrDefaultAsync(ct) ?? 12;
+
+        var depositSoon = await db.Rentals.Where(r => r.Status == RentalStatus.Confirmed && r.DepositReportedAt == null
+                && r.DepositDueAt != null && r.DepositDueAt > now && r.DepositDueAt <= now.AddHours(6)
+                && r.ConfirmedAt < now.AddHours(-1)
+                && !db.Notifications.Any(n => n.RentalId == r.Id && n.Kind == "DEPOSIT_DUE_SOON" && n.CreatedAt > r.DepositDueAt.Value.AddHours(-6))).ToListAsync(ct);
+        foreach (var r in depositSoon)
+        {
+            Add(db, r, "DEPOSIT_DUE_SOON", "Sắp hết hạn đặt cọc",
+                $"Xe được giữ cho bạn đến {Vn(r.DepositDueAt!.Value)}. Ký hợp đồng và chuyển cọc {r.DepositAmount:N0} đ trước giờ này; quá hạn đơn tự huỷ và xe mở lại cho khách khác.");
+            count++;
+        }
 
         var pickup = await db.Rentals.Where(r => r.Status == RentalStatus.Deposited && r.StartDate > now && r.StartDate <= now.AddHours(3)
                 && !db.Notifications.Any(n => n.RentalId == r.Id && n.Kind == "PICKUP_SOON")).ToListAsync(ct);
