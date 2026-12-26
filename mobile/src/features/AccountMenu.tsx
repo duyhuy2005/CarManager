@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Banknote, Bell, FileText, IdCard, LogOut, MapPin, Phone, Server, ShieldCheck, Trash2, UserRound } from 'lucide-react-native';
+import { Banknote, Bell, CarFront, FileText, IdCard, LogOut, MapPin, Phone, Server, ShieldCheck, Trash2, UserRound } from 'lucide-react-native';
 import { Linking, View } from 'react-native';
 import { LICENCE_STATUS } from '@/lib/rental';
 import { useAuth } from '@/state/auth';
@@ -12,7 +12,7 @@ const ROLE = { Admin: 'Quản trị viên', Staff: 'Nhân viên', Customer: 'Kh�
 
 export function AccountMenu() {
   const router = useRouter();
-  const { user, isCustomer, signOut } = useAuth();
+  const { user, isCustomer, isStaff, signOut } = useAuth();
   const { policy } = usePolicy();
   const unread = useNotifications().data?.unread;
   const licence = LICENCE_STATUS[user?.drivingLicenseStatus ?? 'None'];
@@ -43,6 +43,7 @@ export function AccountMenu() {
         <List>
           <ListItem icon={MapPin} title="Chỉ đường đến cơ sở" sub={policy.facilityAddress} onPress={() => openDirections(policy.facilityAddress)} />
           {policy.hotline ? <ListItem icon={Phone} title="Gọi cơ sở" sub={policy.hotline} onPress={() => void Linking.openURL(`tel:${policy.hotline}`)} /> : null}
+          {isStaff ? null : <ListItem icon={CarFront} title="Ký gửi xe" sub="Dành cho chủ xe muốn cho thuê" onPress={() => router.push('/partner')} />}
           <ListItem icon={FileText} title="Điều khoản và dữ liệu cá nhân" onPress={() => router.push('/account/privacy')} />
           {__DEV__ ? <ListItem icon={Server} title="Địa chỉ máy chủ" sub="Chỉ có trong bản chạy thử" onPress={() => router.push('/account/server')} /> : null}
         </List>

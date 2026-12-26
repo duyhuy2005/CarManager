@@ -19,9 +19,20 @@ export async function pickImage(source: ImageSource): Promise<LocalImage | null>
   const { uri, width, height } = result.assets[0];
   // Lưu lại thành JPEG: ảnh HEIC của iPhone không được máy chủ nhận, và bản lưu mới không kèm toạ độ chụp
   const context = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > MAX_EDGE) context.resize(width >= height ? { width: MAX_EDGE, height: null } : { width: null, height: MAX_EDGE });
+  if (Math.max(width, height) > MAX_EDGE) context.resize(width >= height ? { width: MAX_EDGE } : { height: MAX_EDGE });
   const saved = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
   return { uri: saved.uri };
+}
+
+/** Ảnh kèm trong hồ sơ ký gửi gửi dạng data URL như trên web, thu nhỏ để cả bộ mười ảnh vẫn nhẹ */
+export async function toDataUrl({ uri }: LocalImage): Promise<string> {
+  const context = ImageManipulator.manipulate(uri);
+  const image = await context.renderAsync();
+  const small = Math.max(image.width, image.height) > 1600
+    ? await ImageManipulator.manipulate(image).resize(image.width >= image.height ? { width: 1600 } : { height: 1600 }).renderAsync() : image;
+  const { base64 } = await small.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+  if (!base64) throw new Error('Chưa đọc được ảnh này, thử chọn ảnh khác.');
+  return `data:image/jpeg;base64,${base64}`;
 }
 
 export async function toFormData({ uri }: LocalImage): Promise<FormData> {

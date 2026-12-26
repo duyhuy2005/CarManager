@@ -112,6 +112,23 @@ export const vehiclesApi = {
   cancelMaintenance: (id: number, reason: string) => api.post(`/vehicles/maintenance/${id}/cancel`, { reason }),
 };
 
+export interface PartnerInput {
+  fullName: string; phoneNumber: string; citizenId: string; dateOfBirth?: string; email?: string; permanentAddress: string; contactAddress: string;
+  bankAccountNumber?: string; bankName?: string; bankBranch?: string;
+  make: string; model: string; variant?: string; licensePlate: string; yearOfManufacture: number; color?: string; seats: number; transmission: string; fuelType: string;
+  currentOdometerKm: number; expectedRentalPricePerDay: number; vehicleDescription?: string;
+  expectedCooperationDuration: string; specialRequests?: string; notes?: string; agreeTerms: boolean; agreeDataProcessing: boolean; registrationSource: string;
+}
+export interface PartnerStatus {
+  registrationCode: string; fullName: string; licensePlate: string; carTitle: string; status: string; statusText: string; createdAt: string;
+  assignedStaffName?: string; supplementNotes?: string; rejectionReason?: string;
+}
+/** Hồ sơ ký gửi xe của chủ xe, không cần đăng nhập */
+export const partnersApi = {
+  submit: (input: PartnerInput & Record<string, unknown>) => api.post<Ack & { registrationCode: string }>('/partner-registrations/submit', input),
+  status: (code: string, phone: string) => data(api.get<Data<PartnerStatus>>(`/partner-registrations/status/${encodeURIComponent(code)}`, { phone })),
+};
+
 export const settingsApi = {
   policy: () => data(api.get<Data<FacilityPolicy>>('/settings/policy')),
 };
