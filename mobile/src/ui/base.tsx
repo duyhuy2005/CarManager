@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { Tone } from '@/lib/rental';
-import { color, font, radius, TAP, toneColor, useAccent } from './theme';
+import { color, font, TAP, toneColor, useAccent } from './theme';
 
 const variants = {
   title: { fontFamily: font.semibold, fontSize: 24, lineHeight: 32, color: color.ink, letterSpacing: -0.3 },
@@ -20,9 +20,10 @@ export function Txt({ v = 'body', tone, tabular, style, ...rest }: TxtProps) {
 }
 
 export function Card({ children, style, onPress, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string }) {
-  if (!onPress) return <View style={[s.card, style]}>{children}</View>;
+  const round = { borderRadius: useAccent().radius.card };
+  if (!onPress) return <View style={[s.card, round, style]}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.card, pressed && s.pressed, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.card, round, pressed && s.pressed, style]}>
       {children}
     </Pressable>
   );
@@ -59,7 +60,7 @@ export function Button({ title, onPress, kind = 'primary', icon: Icon, busy, dis
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      style={({ pressed }) => [s.button, compact && s.buttonCompact, { backgroundColor: look.bg, borderColor: look.border }, off && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}
+      style={({ pressed }) => [s.button, compact && s.buttonCompact, { backgroundColor: look.bg, borderColor: look.border, borderRadius: accent.radius.control }, off && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}
     >
       {busy ? <ActivityIndicator color={look.fg} size="small" /> : Icon ? <Icon size={18} color={look.fg} strokeWidth={1.75} /> : null}
       <Text maxFontSizeMultiplier={1.4} style={[s.buttonText, compact && { fontSize: 14 }, { color: look.fg }]}>{title}</Text>
@@ -78,12 +79,14 @@ export function IconButton({ icon: Icon, label, onPress, active, badge, style }:
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
-  return <View style={[s.badge, { backgroundColor: toneColor[tone].bg }]}><Text maxFontSizeMultiplier={1.3} style={[s.badgeText, { color: toneColor[tone].fg }]}>{label}</Text></View>;
+  const accent = useAccent();
+  return <View style={[s.badge, { backgroundColor: toneColor[tone].bg, borderRadius: accent.radius.badge }]}><Text maxFontSizeMultiplier={1.3} style={[s.badgeText, { color: toneColor[tone].fg }]}>{label}</Text></View>;
 }
 
 export function Notice({ tone = 'info', title, children, action }: { tone?: Tone; title?: string; children?: ReactNode; action?: ReactNode }) {
+  const accent = useAccent();
   return (
-    <View accessibilityRole={tone === 'bad' ? 'alert' : undefined} style={[s.notice, { backgroundColor: toneColor[tone].bg }]}>
+    <View accessibilityRole={tone === 'bad' ? 'alert' : undefined} style={[s.notice, { backgroundColor: toneColor[tone].bg, borderRadius: accent.radius.control }]}>
       {title ? <Txt v="label" tone={tone}>{title}</Txt> : null}
       {typeof children === 'string' ? <Txt v="small" tone={tone} style={{ fontSize: 14, lineHeight: 21 }}>{children}</Txt> : children}
       {action}
@@ -118,25 +121,26 @@ export function ListItem({ icon: Icon, title, sub, right, onPress, danger }: { i
   );
 }
 export function List({ children }: { children: ReactNode }) {
-  return <View style={s.list}>{children}</View>;
+  const accent = useAccent();
+  return <View style={[s.list, { borderRadius: accent.radius.card }]}>{children}</View>;
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.surface, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 16, gap: 12 },
+  card: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, padding: 16, gap: 12 },
   pressed: { opacity: 0.75 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  button: { minHeight: TAP, borderRadius: radius.control, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  button: { minHeight: TAP, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonCompact: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 8 },
   buttonText: { fontFamily: font.semibold, fontSize: 16, textAlign: 'center', flexShrink: 1 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: toneColor.bad.fg, alignItems: 'center', justifyContent: 'center' },
   dotText: { color: color.white, fontFamily: font.semibold, fontSize: 11 },
-  badge: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { fontFamily: font.medium, fontSize: 12, lineHeight: 17 },
-  notice: { borderRadius: radius.control, padding: 14, gap: 6 },
+  notice: { padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   rowValue: { flexShrink: 1, maxWidth: '64%', textAlign: 'right' },
   divider: { height: 1, backgroundColor: color.line },
-  list: { backgroundColor: color.surface, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
+  list: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
   item: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
 });

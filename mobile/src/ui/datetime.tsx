@@ -7,7 +7,7 @@ import { dateTime, now, shortDateTime, vn } from '@/lib/format';
 import { Button, FormError, IconButton, Txt } from './base';
 import { Stepper } from './form';
 import { Sheet } from './sheet';
-import { color, font, radius, TAP, useAccent } from './theme';
+import { color, font, TAP, useAccent } from './theme';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const HALF_HOURS = 48;
@@ -50,7 +50,7 @@ function Calendar({ start, end, onPick, min, max, blocked = [] }: { start: Dayjs
               <Pressable
                 key={j} disabled={off} onPress={() => onPick(day)} accessibilityRole="button" accessibilityState={{ selected: edge, disabled: off }}
                 accessibilityLabel={`${day.format('dddd, D MMMM')}${busy ? ', xe có lịch bận' : ''}`}
-                style={[s.day, inside && { backgroundColor: accent.soft, borderRadius: 0 }, edge && { backgroundColor: accent.main }]}
+                style={[s.day, { borderRadius: accent.radius.control }, inside && { backgroundColor: accent.soft, borderRadius: 0 }, edge && { backgroundColor: accent.main }]}
               >
                 <Text allowFontScaling={false} style={[s.dayText, off && { color: color.lineStrong }, busy && !edge && s.dayBusy, edge && { color: color.white, fontFamily: font.semibold }]}>{day.date()}</Text>
               </Pressable>
@@ -63,10 +63,11 @@ function Calendar({ start, end, onPick, min, max, blocked = [] }: { start: Dayjs
 }
 
 function DateButton({ label, text, onPress, error }: { label: string; text: string | null; onPress: () => void; error?: string | null }) {
+  const round = useAccent().radius.control;
   return (
     <View style={{ gap: 6 }}>
       <Txt v="label">{label}</Txt>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${text ?? 'chưa chọn'}`} onPress={onPress} style={({ pressed }) => [s.button, pressed && { opacity: 0.75 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${text ?? 'chưa chọn'}`} onPress={onPress} style={({ pressed }) => [s.button, { borderRadius: round }, pressed && { opacity: 0.75 }]}>
         <CalendarDays size={20} color={color.muted} strokeWidth={1.75} />
         <Txt style={{ flex: 1, color: text ? color.ink : color.faint }} tabular>{text ?? 'Chọn ngày giờ'}</Txt>
       </Pressable>
@@ -152,8 +153,8 @@ const s = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center' },
-  day: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
+  day: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontFamily: font.medium, fontSize: 15, color: color.ink, fontVariant: ['tabular-nums'] },
   dayBusy: { color: color.faint, textDecorationLine: 'line-through' },
-  button: { minHeight: TAP, borderRadius: radius.control, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
+  button: { minHeight: TAP, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
 });

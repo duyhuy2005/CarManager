@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { number } from '@/lib/format';
 import { Txt } from './base';
-import { color, font, radius, TAP, toneColor, useAccent } from './theme';
+import { color, font, TAP, toneColor, useAccent } from './theme';
 
 interface FieldProps extends Omit<TextInputProps, 'style' | 'onChange'> {
   label: string;
@@ -18,7 +18,7 @@ export function Field({ label, hint, error, suffix, multiline, secureTextEntry, 
   return (
     <View style={{ gap: 6 }}>
       <Txt v="label">{label}</Txt>
-      <View style={[s.box, multiline && { minHeight: 96, alignItems: 'flex-start' }, focused && { borderColor: accent.main }, !!error && { borderColor: toneColor.bad.fg }, input.editable === false && { backgroundColor: color.sunken }]}>
+      <View style={[s.box, { borderRadius: accent.radius.control }, multiline && { minHeight: 96, alignItems: 'flex-start' }, focused && { borderColor: accent.main }, !!error && { borderColor: toneColor.bad.fg }, input.editable === false && { backgroundColor: color.sunken }]}>
         <TextInput
           accessibilityLabel={label} placeholderTextColor={color.faint} maxFontSizeMultiplier={1.4} multiline={multiline} textAlignVertical={multiline ? 'top' : 'center'}
           {...input}
@@ -79,7 +79,7 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 export function Chip({ label, selected, onPress, count }: { label: string; selected?: boolean; onPress: () => void; count?: number }) {
   const accent = useAccent();
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: !!selected }} onPress={onPress} style={({ pressed }) => [s.chip, selected && { backgroundColor: accent.soft, borderColor: accent.main }, pressed && { opacity: 0.75 }]}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: !!selected }} onPress={onPress} style={({ pressed }) => [s.chip, { borderRadius: accent.radius.control }, selected && { backgroundColor: accent.soft, borderColor: accent.main }, pressed && { opacity: 0.75 }]}>
       <Text maxFontSizeMultiplier={1.3} style={[s.chipText, selected && { color: accent.main, fontFamily: font.semibold }]}>{label}{count ? ` ${count}` : ''}</Text>
     </Pressable>
   );
@@ -108,6 +108,7 @@ export function CheckRow({ checked, onChange, children, sub }: { checked: boolea
 }
 
 export function Stepper({ label, value, onChange, min, max, step = 1, format = String }: { label: string; value: number; onChange: (value: number) => void; min: number; max: number; step?: number; format?: (value: number) => string }) {
+  const accent = useAccent();
   const button = (Icon: typeof Plus, name: string, next: number, off: boolean) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name} ${label.toLowerCase()}`} disabled={off} onPress={() => onChange(next)} style={({ pressed }) => [s.step, (off || pressed) && { opacity: 0.4 }]}>
       <Icon size={20} color={color.ink} strokeWidth={1.75} />
@@ -116,7 +117,7 @@ export function Stepper({ label, value, onChange, min, max, step = 1, format = S
   return (
     <View style={{ gap: 6 }}>
       <Txt v="label">{label}</Txt>
-      <View style={[s.box, { justifyContent: 'space-between' }]}>
+      <View style={[s.box, { justifyContent: 'space-between', borderRadius: accent.radius.control }]}>
         {button(Minus, 'Giảm', Math.max(min, value - step), value <= min)}
         <Txt v="name" tabular accessibilityLiveRegion="polite">{format(value)}</Txt>
         {button(Plus, 'Tăng', Math.min(max, value + step), value >= max)}
@@ -126,12 +127,12 @@ export function Stepper({ label, value, onChange, min, max, step = 1, format = S
 }
 
 const s = StyleSheet.create({
-  box: { minHeight: TAP, borderRadius: radius.control, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, flexDirection: 'row', alignItems: 'center' },
+  box: { minHeight: TAP, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, flexDirection: 'row', alignItems: 'center' },
   // outlineStyle chỉ có tác dụng trên web: viền xanh của ô đã báo đang nhập
   input: { flex: 1, minHeight: TAP - 2, paddingHorizontal: 14, paddingVertical: 10, fontFamily: font.regular, fontSize: 16, color: color.ink, outlineStyle: 'none' as 'solid' },
   eye: { width: TAP, height: TAP, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, borderRadius: radius.control, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, paddingHorizontal: 14, justifyContent: 'center' },
+  chip: { minHeight: 44, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.surface, paddingHorizontal: 14, justifyContent: 'center' },
   chipText: { fontFamily: font.medium, fontSize: 14, color: color.text },
   check: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 8 },
   tick: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },

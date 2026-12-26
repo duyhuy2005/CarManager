@@ -6,10 +6,11 @@ export const color = {
   white: '#ffffff', scrim: 'rgba(12, 24, 18, 0.45)', star: '#b7791f',
 };
 
-export interface Accent { main: string; soft: string; dark: string }
-/** Khách dùng xanh lá của cơ sở; nhân viên và quản trị dùng xanh dương như trang quản lý trên web */
-export const CUSTOMER_ACCENT: Accent = { main: '#007a3d', soft: '#e4f3ea', dark: '#0b3d22' };
-export const STAFF_ACCENT: Accent = { main: '#155ce6', soft: '#e8effd', dark: '#10306f' };
+export const radius = { control: 10, card: 14, sheet: 20 };
+export interface Accent { main: string; soft: string; dark: string; radius: { control: number; card: number; badge: number } }
+/** Khách dùng xanh lá và góc vuông như trang khách trên web; nhân viên và quản trị dùng xanh dương, góc bo như trang quản lý */
+export const CUSTOMER_ACCENT: Accent = { main: '#007a3d', soft: '#eef6f1', dark: '#0b3d22', radius: { control: 2, card: 2, badge: 2 } };
+export const STAFF_ACCENT: Accent = { main: '#155ce6', soft: '#e8effd', dark: '#10306f', radius: { control: radius.control, card: radius.card, badge: 6 } };
 export const AccentContext = createContext<Accent>(CUSTOMER_ACCENT);
 export const useAccent = () => useContext(AccentContext);
 
@@ -22,7 +23,6 @@ export const toneColor = {
 } as const;
 
 export const font = { regular: 'WorkSans_400Regular', medium: 'WorkSans_500Medium', semibold: 'WorkSans_600SemiBold' } as const;
-export const radius = { control: 10, card: 14, sheet: 20 };
 /** Chiều cao tối thiểu của mọi nút bấm, theo khuyến nghị của Android và iOS */
 export const TAP = 48;
 export const CONTENT_WIDTH = 640;
