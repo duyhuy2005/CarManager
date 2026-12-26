@@ -29,7 +29,7 @@ export function StepAction({ rental: r }: { rental: Rental }) {
 
   if (r.status === 'PendingConfirmation') return sendLicence;
   if (r.status === 'Confirmed') {
-    if (isSigned(r)) return <Button title={`Đặt cọc ${money(r.depositAmount)}`} onPress={() => router.push({ pathname: '/deposit/[id]', params: { id: r.id } })} />;
+    if (isSigned(r)) return <Button title={r.depositCashRequestedAt ? 'Xem cách đóng cọc' : `Đặt cọc ${money(r.depositAmount)}`} onPress={() => router.push({ pathname: '/deposit/[id]', params: { id: r.id } })} />;
     return licenceSent(user?.drivingLicenseStatus) ? <Button title="Đọc và ký hợp đồng" onPress={() => router.push({ pathname: '/contract/[id]', params: { id: r.id } })} /> : sendLicence;
   }
   if (r.status === 'Deposited') {

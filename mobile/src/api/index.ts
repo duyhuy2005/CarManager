@@ -155,6 +155,7 @@ export const rentalsApi = {
   sign: (id: number, input: { signatureDataUrl: string; citizenId: string; drivingLicenseNumber: string; address: string; feesStamp: string }) => api.post(`/rentals/${id}/sign-contract`, input),
   uploadDepositProof: async (id: number, image: LocalImage) => api.upload<Ack>(`/rentals/${id}/deposit-proof`, await toFormData(image)),
   reportDeposit: (id: number, referenceCode: string) => api.post(`/rentals/${id}/record-deposit`, { paymentMethod: 2, referenceCode }),
+  requestCashDeposit: (id: number) => api.post(`/rentals/${id}/deposit-cash-request`),
   confirmDelivery: (id: number) => api.post(`/rentals/${id}/confirm-delivery-handover`),
   requestExtension: (id: number, newEndDate: string, note?: string) => api.post(`/rentals/${id}/extension-request`, { newEndDate, note }),
   notifyReturn: (id: number, note?: string) => api.post(`/rentals/${id}/notify-return`, { note }),

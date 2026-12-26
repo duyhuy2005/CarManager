@@ -35,10 +35,11 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
   if (r.status === 'PendingConfirmation') main.push(<Button key="a" title="Duyệt đơn" onPress={act('approve')} />, <Button key="r" title="Từ chối" kind="danger" onPress={act('reject')} />);
   if (r.status === 'Confirmed') {
     if (!isSigned(r)) main.push(<Notice key="s" tone="info">Chờ khách ký hợp đồng trên ứng dụng hoặc trang web.</Notice>);
-    if (r.depositReportedAt) main.push(<Notice key="n" tone="warn" title="Khách báo đã chuyển cọc">{`Lúc ${shortDateTime(r.depositReportedAt)}${r.depositReportReference ? `, nội dung ${r.depositReportReference}` : ''}. Tìm khoản này trong sao kê trước khi ghi nhận.`}</Notice>);
+    if (r.depositReportedAt) main.push(<Notice key="n" tone="warn" title="Khách báo đã chuyển cọc">{`Lúc ${shortDateTime(r.depositReportedAt)}${r.depositReportReference ? `, nội dung ${r.depositReportReference}` : ''}. ${r.customerRefundAccountNumber ? ` Tài khoản của khách: ${r.customerRefundBankName ?? ''} đuôi ${r.customerRefundAccountNumber.slice(-4)}.` : ''} Kiểm tra sao kê rồi phản hồi khách.`}</Notice>);
+    else if (r.depositCashRequestedAt) main.push(<Notice key="cash" tone="warn" title="Khách đặt cọc tiền mặt">{`Khách sẽ mang ${money(r.depositAmount)} đến cơ sở${r.depositDueAt ? ` trước ${shortDateTime(r.depositDueAt)}` : ''}. Nhận đủ tiền rồi ghi nhận.`}</Notice>);
     else if (r.depositDueAt) main.push(<Notice key="due" tone="info">{`Hạn đặt cọc ${shortDateTime(r.depositDueAt)}. Quá hạn đơn tự huỷ, xe mở lại lịch.`}</Notice>);
-    main.push(<Button key="d" title="Ghi nhận tiền cọc" disabled={!isSigned(r)} onPress={act('deposit')} />);
-    if (r.depositReportedAt) more.push(<Button key="b" title="Không thấy tiền về" kind="danger" onPress={act('badDeposit')} />);
+    main.push(<Button key="d" title={r.depositReportedAt ? 'Đã nhận được tiền' : 'Ghi nhận tiền cọc'} disabled={!isSigned(r)} onPress={act('deposit')} />);
+    if (r.depositReportedAt) main.push(<Button key="b" title="Chưa nhận được tiền" kind="danger" onPress={act('badDeposit')} />);
   }
   if (r.depositReconcilePending) main.push(<Button key="rc" title="Đối chiếu khoản cọc" onPress={act('reconcile')} />);
   if (r.status === 'Deposited') {
@@ -78,11 +79,11 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
       {open === 'escalate' ? <TextForm title="Báo quản trị viên" intro="Dùng khi xe quá hạn lâu và đã liên hệ khách mà chưa có kết quả." label="Tình hình" min={10} max={1000} action="Báo quản trị viên" done="Đã báo quản trị viên" onClose={close} send={(note) => rentalsApi.addFollowUp(r.id, { kind: 'Escalation', note })} /> : null}
       {open === 'recovery' ? <TextForm title="Quyết định xử lý" label="Quyết định và người thực hiện" min={10} max={1000} action="Lưu quyết định" done="Đã lưu quyết định" onClose={close} send={(note) => rentalsApi.addFollowUp(r.id, { kind: 'Recovery', note })} /> : null}
       {open === 'resolve' ? <TextForm title="Trả lời khiếu nại" intro="Khách đọc được câu trả lời và có thêm thời gian xác nhận quyết toán. Cần sửa số liệu trong phiếu thì quản trị viên làm trên web trước." label="Trả lời" min={15} max={500} action="Gửi trả lời" done="Đã trả lời khiếu nại" onClose={close} send={(t) => rentalsApi.resolveDispute(r.id, t)} /> : null}
-      {open === 'deposit' ? <MoneyForm title="Ghi nhận tiền cọc" amount={r.depositAmount} onClose={close} done="Đã ghi nhận tiền cọc" send={(m, ref) => rentalsApi.recordDeposit(r.id, r.depositAmount, m, ref)} /> : null}
+      {open === 'deposit' ? <MoneyForm title="Ghi nhận tiền cọc" amount={r.depositAmount} first={r.depositReportedAt ? 2 : r.depositCashRequestedAt ? 1 : undefined} onClose={close} done="Đã ghi nhận tiền cọc" send={(m, ref) => rentalsApi.recordDeposit(r.id, r.depositAmount, m, ref)} /> : null}
       {open === 'Rent' ? <MoneyForm title="Thu tiền thuê" amount={due} onClose={close} done="Đã ghi nhận tiền thuê" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Rent', m, ref)} /> : null}
       {open === 'Extra' ? <MoneyForm title="Thu phụ phí vượt cọc" amount={extra} onClose={close} done="Đã ghi nhận phụ phí" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Extra', m, ref)} /> : null}
       {open === 'Refund' ? (
-        <MoneyForm title="Hoàn cọc cho khách" amount={r.depositRefundAmount} transferFirst onClose={close} done="Đã ghi nhận hoàn cọc" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Refund', m, ref)}>
+        <MoneyForm title="Hoàn cọc cho khách" amount={r.depositRefundAmount} first={2} onClose={close} done="Đã ghi nhận hoàn cọc" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Refund', m, ref)}>
           {r.customerRefundAccountNumber ? (
             <Card><Row label="Ngân hàng" value={r.customerRefundBankName} /><Row label="Số tài khoản" value={r.customerRefundAccountNumber} /><Row label="Chủ tài khoản" value={r.customerRefundAccountName} /></Card>
           ) : <Notice tone="warn">Khách chưa khai tài khoản nhận hoàn cọc. Gọi khách để lấy số tài khoản.</Notice>}
@@ -117,9 +118,9 @@ function TextForm({ title, intro, label, min = 0, max, optional, danger, action,
 }
 
 const METHODS: { value: PayMethod; label: string }[] = [{ value: 1, label: 'Tiền mặt' }, { value: 2, label: 'Chuyển khoản' }];
-function MoneyForm({ title, amount, transferFirst, done, onClose, send, children }: { title: string; amount: number; transferFirst?: boolean; done: string; onClose: () => void; send: (method: PayMethod, reference?: string) => Promise<unknown>; children?: ReactNode }) {
+function MoneyForm({ title, amount, first, done, onClose, send, children }: { title: string; amount: number; first?: PayMethod; done: string; onClose: () => void; send: (method: PayMethod, reference?: string) => Promise<unknown>; children?: ReactNode }) {
   const { busy, error, setError, run } = useAction();
-  const [method, setMethod] = useState<PayMethod | null>(transferFirst ? 2 : null);
+  const [method, setMethod] = useState<PayMethod | null>(first ?? null);
   const [reference, setReference] = useState('');
   const submit = async () => {
     if (!method) { setError('Chọn cách thanh toán.'); return; }

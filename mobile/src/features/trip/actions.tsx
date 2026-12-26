@@ -60,58 +60,124 @@ function CopyRow({ label, value, copy }: { label: string; value: string; copy: s
 
 function DepositStep({ rental: r }: { rental: Rental }) {
   return (
-    <StepCard step={7} title="Đặt cọc bảo đảm" badge={r.depositReportedAt ? { label: 'Chờ đối chiếu', tone: 'warn' } : { label: 'Đã ký hợp đồng', tone: 'good' }}>
+    <StepCard step={7} title="Đặt cọc bảo đảm" badge={r.depositReportedAt ? { label: 'Chờ đối chiếu', tone: 'warn' } : r.depositCashRequestedAt ? { label: 'Chờ đóng tiền mặt', tone: 'warn' } : { label: 'Đã ký hợp đồng', tone: 'good' }}>
       <DepositPayment rental={r} />
     </StepCard>
   );
 }
 
-/** Phần trả tiền cọc: dùng chung cho khung bước 7 và trang đặt cọc */
-export function DepositPayment({ rental: r }: { rental: Rental }) {
+const depositNote = (r: Rental) => transferNote(`COC ${r.bookingCode}`);
+
+export type DepositMethod = 'bank' | 'cash';
+const DEPOSIT_METHODS: { value: DepositMethod; label: string }[] = [{ value: 'bank', label: 'Chuyển khoản' }, { value: 'cash', label: 'Tiền mặt' }];
+
+/** Cách đặt cọc khách đang xem: chưa chọn thì theo việc đã báo, mặc định là chuyển khoản */
+export function useDepositMethod(r?: Rental) {
+  const [picked, setMethod] = useState<DepositMethod | null>(null);
+  const method: DepositMethod = picked ?? (r?.depositCashRequestedAt ? 'cash' : 'bank');
+  return { method, setMethod };
+}
+
+/** Phần trả tiền cọc: khung bước 7 chỉ tóm tắt, trang đặt cọc truyền thêm cách trả để khách chọn */
+export function DepositPayment({ rental: r, method, onMethod }: { rental: Rental; method?: DepositMethod; onMethod?: (method: DepositMethod) => void }) {
   const accent = useAccent();
   const { policy: p, loaded } = usePolicy();
-  const { busy, error, run } = useAction();
-  const [picking, setPicking] = useState(false);
-  const note = transferNote(`COC ${r.bookingCode}`);
-
-  const upload = (image: LocalImage) => run(() => rentalsApi.uploadDepositProof(r.id, image), 'Đã gửi ảnh biên lai');
-  const report = async () => {
-    if (!(await confirm({ title: 'Báo đã chuyển cọc?', body: `Cơ sở sẽ tìm khoản ${money(r.depositAmount)} trong sao kê để đối chiếu.`, action: 'Tôi đã chuyển' }))) return;
-    await run(() => rentalsApi.reportDeposit(r.id, note), 'Đã báo cho cơ sở');
-  };
   const address = p.facilityAddress || FACILITY_ADDRESS;
   return (
     <>
       <Row label="Số tiền đặt cọc"><Txt v="heading" tabular style={{ color: accent.main }}>{money(r.depositAmount)}</Txt></Row>
       <Txt v="small">Tiền cọc bảo đảm cho hợp đồng (Điều 2). Cơ sở hoàn lại sau khi nhận xe và đối chiếu, trừ phụ phí, hư hỏng có biên bản và phí huỷ theo thời điểm huỷ.</Txt>
-      {r.depositDueAt && !r.depositReportedAt ? <Notice tone="warn">{`Xe được giữ đến ${dateTime(r.depositDueAt)}. Quá hạn này chưa đặt cọc, đơn tự huỷ.`}</Notice> : null}
       {r.depositReportedAt ? (
         <Notice tone="info">{`Bạn đã báo chuyển khoản lúc ${dateTime(r.depositReportedAt)}. Nhân viên đang đối chiếu sao kê; đơn chuyển sang Đã đặt cọc sau khi được xác nhận.`}</Notice>
-      ) : !loaded ? <Txt v="small">Đang tải thông tin nhận cọc.</Txt> : !p.hasDepositAccount ? (
-        <>
-          <Notice tone="info" title="Đặt cọc trực tiếp tại cơ sở">{`Cơ sở chưa nhận chuyển khoản tiền cọc qua mạng. Mang tiền cọc đến ${address}; nhân viên ghi nhận và cấp phiếu thu cho bạn.`}</Notice>
-          <CopyRow label="Mã đơn" value={r.bookingCode} copy={r.bookingCode} />
-          <Button title="Chỉ đường đến cơ sở" icon={MapPin} onPress={() => openDirections(p.facilityAddress)} />
-        </>
       ) : (
         <>
-          {p.depositBankBin && p.depositAccountNumber ? (
-            <View style={{ gap: 6 }}>
-              <QrCode size={232} value={vietQrPayload(p.depositBankBin, p.depositAccountNumber, r.depositAmount, note)} label={`Mã VietQR chuyển ${money(r.depositAmount)}`} />
-              <Txt v="small" style={{ textAlign: 'center' }}>Quét bằng ứng dụng ngân hàng, số tiền và nội dung điền sẵn</Txt>
-            </View>
-          ) : null}
+          {r.depositDueAt ? <Notice tone="warn">{`Xe được giữ đến ${dateTime(r.depositDueAt)}. Quá hạn này chưa đặt cọc, đơn tự huỷ.`}</Notice> : null}
+          {r.depositCashRequestedAt ? <Notice tone="good" title="Đã báo đặt cọc tiền mặt">{`Cơ sở đang chờ bạn mang ${money(r.depositAmount)} đến ${address}. Đọc mã đơn cho nhân viên để ghi nhận.`}</Notice> : null}
+          {!method || !onMethod ? (r.depositCashRequestedAt ? null : <Txt>Bạn đặt cọc bằng chuyển khoản hoặc tiền mặt.</Txt>)
+            : !loaded ? <Txt v="small">Đang tải thông tin nhận cọc.</Txt> : (
+              <>
+                <Choice label="Cách đặt cọc" options={DEPOSIT_METHODS} value={method} onChange={onMethod} />
+                {method === 'bank' ? <BankDeposit rental={r} /> : (
+                  <>
+                    {r.depositCashRequestedAt ? null : <Txt>{`Bấm nút đặt cọc để báo cơ sở, rồi mang tiền đến ${address}. Nhân viên ghi nhận và cấp phiếu thu, đơn tự chuyển sang bước nhận xe.`}</Txt>}
+                    <CopyRow label="Mã đơn" value={r.bookingCode} copy={r.bookingCode} />
+                  </>
+                )}
+              </>
+            )}
+        </>
+      )}
+    </>
+  );
+}
+
+function BankDeposit({ rental: r }: { rental: Rental }) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const { policy: p } = usePolicy();
+  const note = depositNote(r);
+  return (
+    <>
+      {p.depositBankBin && p.depositAccountNumber ? (
+        <View style={{ gap: 6 }}>
+          <QrCode size={232} value={vietQrPayload(p.depositBankBin, p.depositAccountNumber, r.depositAmount, note)} label={`Mã VietQR chuyển ${money(r.depositAmount)}`} />
+          <Txt v="small" style={{ textAlign: 'center' }}>Quét bằng ứng dụng ngân hàng, số tiền và nội dung điền sẵn</Txt>
+        </View>
+      ) : null}
+      {p.hasDepositAccount ? (
+        <>
           <Row label="Ngân hàng" value={p.depositBankName} />
           <CopyRow label="Số tài khoản" value={p.depositAccountNumber ?? ''} copy={p.depositAccountNumber ?? ''} />
           <Row label="Chủ tài khoản" value={p.depositAccountName} />
-          <CopyRow label="Số tiền" value={money(r.depositAmount)} copy={String(r.depositAmount)} />
-          <CopyRow label="Nội dung" value={note} copy={note} />
-          <FormError text={error} />
-          <Button title={r.hasDepositProof ? 'Đổi ảnh biên lai' : 'Gửi ảnh biên lai'} kind={r.hasDepositProof ? 'secondary' : 'primary'} busy={busy && !r.hasDepositProof} disabled={busy} onPress={() => setPicking(true)} />
-          {r.hasDepositProof ? <Button title={`Tôi đã chuyển khoản cọc ${money(r.depositAmount)}`} busy={busy} onPress={report} /> : <Txt v="small">Gửi ảnh biên lai xong thì báo cơ sở đã chuyển.</Txt>}
-          <PickSheet visible={picking} title="Ảnh biên lai chuyển cọc" onClose={() => setPicking(false)} onPicked={upload} />
         </>
-      )}
+      ) : <Notice tone="info">Cơ sở chưa đăng số tài khoản ở đây. Hỏi nhân viên số tài khoản nhận cọc trước khi chuyển, chuyển xong gửi ảnh biên lai.</Notice>}
+      {user?.refundAccountNumber ? <Row label="Tài khoản của bạn" value={`${user.refundBankName ?? ''} đuôi ${user.refundAccountNumber.slice(-4)}`} />
+        : <Button title="Đăng ký tài khoản của bạn" kind="secondary" onPress={() => router.push('/account/refund')} />}
+      <CopyRow label="Số tiền" value={money(r.depositAmount)} copy={String(r.depositAmount)} />
+      <CopyRow label="Nội dung" value={note} copy={note} />
+      <Txt v="small">{r.hasDepositProof ? 'Đã có ảnh biên lai. Bấm nút dưới để báo cơ sở.' : 'Chuyển khoản xong, chụp màn hình giao dịch rồi gửi ảnh biên lai. Cơ sở nhận được tiền sẽ báo lại cho bạn.'}</Txt>
+    </>
+  );
+}
+
+/** Nút của trang đặt cọc, theo cách khách đang chọn */
+export function DepositAction({ rental: r, method }: { rental: Rental; method: DepositMethod }) {
+  const { policy: p, loaded } = usePolicy();
+  if (!loaded) return null;
+  if (method === 'cash') return r.depositCashRequestedAt ? <Button title="Chỉ đường đến cơ sở" icon={MapPin} onPress={() => openDirections(p.facilityAddress)} /> : <CashDepositButton rental={r} />;
+  return <TransferAction rental={r} />;
+}
+
+/** Khách chọn đóng tiền mặt: cơ sở được báo ngay, tiền chỉ được ghi khi nhân viên nhận đủ */
+function CashDepositButton({ rental: r }: { rental: Rental }) {
+  const { busy, error, run } = useAction();
+  const request = async () => {
+    if (!(await confirm({ title: 'Đặt cọc tiền mặt?', body: `Bạn mang ${money(r.depositAmount)} đến cơ sở${r.depositDueAt ? ` trước ${dateTime(r.depositDueAt)}` : ''}. Quá hạn này cơ sở chưa nhận được tiền thì đơn tự huỷ.`, action: 'Đặt cọc tiền mặt' }))) return;
+    await run(() => rentalsApi.requestCashDeposit(r.id), 'Đã báo cơ sở, mang tiền đến là xong');
+  };
+  return <><FormError text={error} /><Button title={`Đặt cọc ${money(r.depositAmount)} tiền mặt`} busy={busy} onPress={request} /></>;
+}
+
+/** Gửi ảnh biên lai xong hỏi báo cơ sở luôn, khách không phải tìm thêm nút thứ hai */
+function TransferAction({ rental: r }: { rental: Rental }) {
+  const { busy, error, run } = useAction();
+  const [picking, setPicking] = useState(false);
+  const report = async () => {
+    if (!(await confirm({ title: 'Báo đã chuyển cọc?', body: `Cơ sở sẽ tìm khoản ${money(r.depositAmount)} trong sao kê để đối chiếu.`, action: 'Tôi đã chuyển' }))) return;
+    await run(() => rentalsApi.reportDeposit(r.id, depositNote(r)), 'Đã báo cho cơ sở');
+  };
+  const upload = async (image: LocalImage) => {
+    if (!(await run(() => rentalsApi.uploadDepositProof(r.id, image), 'Đã gửi ảnh biên lai'))) return;
+    // Đợi khung chọn ảnh đóng hẳn: iOS không hiện được hộp hỏi khi khung còn đang đóng
+    await new Promise((done) => setTimeout(done, 500));
+    await report();
+  };
+  return (
+    <>
+      <FormError text={error} />
+      {r.hasDepositProof ? <Button title="Tôi đã chuyển khoản cọc" busy={busy} onPress={report} /> : null}
+      <Button title={r.hasDepositProof ? 'Đổi ảnh biên lai' : 'Gửi ảnh biên lai'} kind={r.hasDepositProof ? 'secondary' : 'primary'} busy={busy && !r.hasDepositProof} disabled={busy} onPress={() => setPicking(true)} />
+      <PickSheet visible={picking} title="Ảnh biên lai chuyển cọc" onClose={() => setPicking(false)} onPicked={upload} />
     </>
   );
 }

@@ -156,6 +156,7 @@ export function depositStatus(r: Rental): Labelled {
   if (r.status === 'Rejected') return { label: 'Không phát sinh cọc', tone: 'neutral' };
   if (r.depositPaid) return { label: 'Cơ sở đang giữ, hoàn khi thanh lý hợp đồng', tone: 'good' };
   if (r.depositReportedAt) return { label: 'Đã báo chuyển khoản, chờ cơ sở đối chiếu', tone: 'warn' };
+  if (r.depositCashRequestedAt) return { label: `Chờ bạn đóng tiền mặt${r.depositDueAt ? `, hạn ${dateTime(r.depositDueAt)}` : ''}`, tone: 'warn' };
   return { label: `Chưa nộp cọc${r.depositDueAt ? `, hạn ${dateTime(r.depositDueAt)}` : ''}`, tone: 'neutral' };
 }
 
@@ -173,7 +174,7 @@ export function nextForCustomer(r: Rental): string {
     case 'PendingConfirmation': return 'Cơ sở đang kiểm tra lịch xe và giấy tờ của bạn';
     case 'Confirmed':
       if (!isSigned(r)) return r.depositDueAt ? `Ký hợp đồng và đặt cọc trước ${shortDateTime(r.depositDueAt)}` : 'Ký hợp đồng để giữ xe';
-      return r.depositReportedAt ? 'Cơ sở đang đối chiếu khoản cọc bạn chuyển' : r.depositDueAt ? `Đặt cọc trước ${shortDateTime(r.depositDueAt)}` : 'Đặt cọc để giữ xe';
+      return r.depositReportedAt ? 'Cơ sở đang đối chiếu khoản cọc bạn chuyển' : r.depositDueAt ? `${r.depositCashRequestedAt ? 'Mang tiền cọc đến cơ sở' : 'Đặt cọc'} trước ${shortDateTime(r.depositDueAt)}` : 'Đặt cọc để giữ xe';
     case 'Deposited': return handover(r, 'Delivery') ? 'Kiểm tra biên bản và xác nhận nhận xe' : isNoShow(r) ? 'Đã qua giờ nhận xe, liên hệ cơ sở' : `Đến nhận xe lúc ${vn(r.startDate).format('HH:mm DD/MM')}`;
     case 'InProgress':
       if (isDisputed(r)) return 'Cơ sở đang xem lại phiếu nghiệm thu';
