@@ -73,6 +73,7 @@ function Root() {
           <Stack.Protected guard={isCustomer} redirectTo="login">
             <Stack.Screen name="book/[id]" options={{ title: 'Đặt xe' }} />
             <Stack.Screen name="trip/[id]" options={{ title: 'Chuyến thuê' }} />
+            <Stack.Screen name="deposit/[id]" options={{ title: 'Đặt cọc' }} />
             <Stack.Screen name="account/licence" options={{ title: 'Giấy phép lái xe' }} />
             <Stack.Screen name="account/refund" options={{ title: 'Tài khoản nhận hoàn cọc' }} />
             <Stack.Screen name="account/delete" options={{ title: 'Xoá tài khoản' }} />
@@ -85,6 +86,7 @@ function Root() {
             <Stack.Screen name="account/security" options={{ title: 'Mật khẩu và thiết bị' }} />
           </Stack.Protected>
           <Stack.Screen name="vehicle/[id]" options={{ title: 'Chi tiết xe' }} />
+          <Stack.Screen name="partner" options={{ title: 'Ký gửi xe' }} />
           <Stack.Screen name="account/privacy" options={{ title: 'Điều khoản và dữ liệu cá nhân' }} />
           <Stack.Screen name="account/server" options={{ title: 'Địa chỉ máy chủ' }} />
           <Stack.Screen name="login" options={{ title: 'Đăng nhập' }} />

@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FileText, IdCard, MessageSquare, Phone } from 'lucide-react-native';
 import { Linking, View } from 'react-native';
-import { DamageList, HandoverView, PriceSection, TransactionsSection, TripProgress } from '@/features/rentalParts';
+import { DamageList, HandoverView, PriceSection, TransactionsSection } from '@/features/rentalParts';
+import { StepStrip } from '@/features/trip/steps';
 import { StaffActions } from '@/features/staff/actions';
 import { dateTime, shortDateTime } from '@/lib/format';
 import { customerName, customerPhone, followUpTitle, handover, isOverdue, isSigned, LICENCE_STATUS, RENTAL_STATUS, rentalPlate, rentalVehicle } from '@/lib/rental';
@@ -30,8 +31,9 @@ export default function StaffRentalScreen() {
                   <Badge {...RENTAL_STATUS[r.status]} />
                   {isOverdue(r) ? <Badge label="Quá giờ trả" tone="bad" /> : null}
                 </View>
-                {r.status === 'Cancelled' || r.status === 'Rejected' ? <Txt>{r.rejectionReason}</Txt> : <TripProgress rental={r} />}
+                {r.status === 'Cancelled' || r.status === 'Rejected' ? <Txt>{r.rejectionReason}</Txt> : null}
               </Card>
+              {r.status === 'Cancelled' || r.status === 'Rejected' ? null : <StepStrip rental={r} />}
               <StaffActions rental={r} />
               <Section title="Khách thuê">
                 <Card>

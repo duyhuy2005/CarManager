@@ -34,7 +34,7 @@ export function usePolicy() {
 }
 
 export const useRentals = (enabled = true) => useQuery({ queryKey: ['rentals'], queryFn: rentalsApi.list, enabled, refetchInterval: 60_000 });
-export const useRental = (id: number) => useQuery({ queryKey: ['rental', id], queryFn: () => rentalsApi.detail(id), refetchInterval: 30_000 });
+export const useRental = (id: number) => useQuery({ queryKey: ['rental', id], queryFn: () => rentalsApi.detail(id), refetchInterval: 15_000 });
 export const useContract = (id: number) => useQuery({ queryKey: ['contract', id], queryFn: () => rentalsApi.contract(id) });
 export const useRentalFees = (id: number) => useQuery({ queryKey: ['fees', id], queryFn: () => rentalsApi.fees(id) });
 export const useFollowUps = (id: number) => useQuery({ queryKey: ['follow-ups', id], queryFn: () => rentalsApi.followUps(id) });

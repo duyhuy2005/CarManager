@@ -1,20 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Handover, Penalty, Rental } from '@/api';
 import { dateTime, money, number } from '@/lib/format';
-import { cleanNote, HANDOVER_ANGLES, PAYMENT_LABEL, TRANSACTION_LABEL, TRIP_STEPS, tripStage } from '@/lib/rental';
-import { Card, color, Divider, font, handoverPhotoUrl, PrivatePhotos, Row, Section, toneColor, Txt, useAccent } from '@/ui';
-
-/** Các mốc của chuyến thuê, mốc đang chờ được tô đậm */
-export function TripProgress({ rental }: { rental: Rental }) {
-  const accent = useAccent();
-  const stage = tripStage(rental);
-  return (
-    <View accessible accessibilityLabel={stage < 6 ? `Bước ${stage + 1} trên 6: ${TRIP_STEPS[stage]}` : 'Chuyến đã hoàn tất'} style={{ gap: 8 }}>
-      <View style={s.track}>{TRIP_STEPS.map((step, i) => <View key={step} style={[s.bar, i < stage && { backgroundColor: accent.main }, i === stage && { backgroundColor: accent.main, opacity: 0.45 }]} />)}</View>
-      <Txt v="small">{stage < 6 ? <>Bước {stage + 1}/6: <Txt v="small" style={{ color: color.ink, fontFamily: font.medium }}>{TRIP_STEPS[stage]}</Txt></> : 'Đã đi hết 6 bước'}</Txt>
-    </View>
-  );
-}
+import { cleanNote, HANDOVER_ANGLES, PAYMENT_LABEL, TRANSACTION_LABEL } from '@/lib/rental';
+import { Card, Divider, handoverPhotoUrl, PrivatePhotos, Row, Section, Txt } from '@/ui';
 
 export function HandoverView({ rentalId, record }: { rentalId: number; record: Handover }) {
   const photos = HANDOVER_ANGLES.flatMap(({ key, label }) => (record[key] ? [{ url: handoverPhotoUrl(rentalId, record[key]), label }] : []));
@@ -107,8 +95,3 @@ export function TransactionsSection({ rental }: { rental: Rental }) {
     </Section>
   );
 }
-
-const s = StyleSheet.create({
-  track: { flexDirection: 'row', gap: 4 },
-  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: toneColor.neutral.bg },
-});
