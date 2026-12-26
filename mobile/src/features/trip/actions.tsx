@@ -207,7 +207,7 @@ function ReceiveStep({ rental: r }: { rental: Rental }) {
       <HandoverView rentalId={r.id} record={record} />
       {r.rentPaid ? null : (
         <>
-          <Notice tone="warn" title={`Còn ${money(rentDue(r))} tiền thuê`}>Trả tiền mặt cho nhân viên hoặc chuyển khoản với nội dung dưới đây. Nút nhận xe hiện ra khi cơ sở ghi nhận khoản này.</Notice>
+          <Notice tone="warn" title={`Còn ${money(rentDue(r))} tiền thuê`}>{r.rentReportedAt ? `Bạn đã báo trả ${r.rentReportedCash ? 'tiền mặt' : 'chuyển khoản'} lúc ${dateTime(r.rentReportedAt)}. Nhân viên xác nhận xong thì nút nhận xe hiện ra.` : 'Trả tiền mặt cho nhân viên hoặc chuyển khoản với nội dung dưới đây, rồi bấm nút cuối màn hình để báo cơ sở.'}</Notice>
           <CopyRow label="Nội dung" value={note} copy={note} />
         </>
       )}
@@ -283,7 +283,7 @@ function SettleStep({ rental: r }: { rental: Rental }) {
       {!disputing ? <FormError text={error} /> : null}
       {disputed ? <Notice tone="warn" title="Đang xem lại theo khiếu nại của bạn">{r.settlementDisputeReason ?? ''}</Notice> : (
         <>
-          {rentDue(r) ? <Notice tone="warn">{`Còn ${money(rentDue(r))} tiền thuê chưa ghi nhận. Trả khoản này rồi mới quyết toán được.`}</Notice> : <Txt v="small">Đồng ý là xác nhận số phụ phí trên phiếu. Sau đó cơ sở chuyển lại phần cọc còn lại, hoặc bạn trả phần vượt cọc nếu có.</Txt>}
+          {rentDue(r) ? <Notice tone="warn">{`Còn ${money(rentDue(r))} tiền thuê chưa ghi nhận. ${r.rentReportedAt ? 'Bạn đã báo trả, chờ nhân viên xác nhận.' : 'Trả khoản này và báo cơ sở rồi mới quyết toán được.'}`}</Notice> : <Txt v="small">Đồng ý là xác nhận số phụ phí trên phiếu. Sau đó cơ sở chuyển lại phần cọc còn lại, hoặc bạn trả phần vượt cọc nếu có.</Txt>}
           <Button title="Tôi không đồng ý, khiếu nại" kind="secondary" disabled={busy} onPress={() => { setError(null); setDisputing(true); }} />
         </>
       )}

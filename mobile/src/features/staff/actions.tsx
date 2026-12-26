@@ -10,7 +10,7 @@ import { useAction } from '@/state/queries';
 import { Button, Card, CheckRow, Choice, DateTimeField, Field, FormError, Notice, Row, Section, Sheet, Txt } from '@/ui';
 import { SettlementCard } from '../rentalParts';
 
-type Which = 'approve' | 'reject' | 'deposit' | 'badDeposit' | 'reconcile' | 'Rent' | 'Refund' | 'Extra' | 'extend' | 'decline' | 'contact' | 'escalate' | 'recovery' | 'resolve' | 'cancel';
+type Which = 'approve' | 'reject' | 'deposit' | 'badDeposit' | 'badRent' | 'reconcile' | 'Rent' | 'Refund' | 'Extra' | 'extend' | 'decline' | 'contact' | 'escalate' | 'recovery' | 'resolve' | 'cancel';
 
 /** Các việc nhân viên làm được với đơn ở trạng thái hiện tại; việc chính đứng đầu */
 export function StaffActions({ rental: r }: { rental: Rental }) {
@@ -42,14 +42,16 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
     if (r.depositReportedAt) main.push(<Button key="b" title="Chưa nhận được tiền" kind="danger" onPress={act('badDeposit')} />);
   }
   if (r.depositReconcilePending) main.push(<Button key="rc" title="Đối chiếu khoản cọc" onPress={act('reconcile')} />);
+  const rentReported = due > 0 && !!r.rentReportedAt;
+  if (rentReported) main.push(<Notice key="rn" tone="warn" title="Khách báo đã trả tiền thuê">{`${money(due)} bằng ${r.rentReportedCash ? 'tiền mặt' : 'chuyển khoản'}, lúc ${shortDateTime(r.rentReportedAt)}. Kiểm tra rồi phản hồi khách.`}</Notice>, <Button key="m" title={`Đã nhận ${money(due)} tiền thuê`} onPress={act('Rent')} />, <Button key="br" title="Chưa nhận được tiền" kind="danger" onPress={act('badRent')} />);
   if (r.status === 'Deposited') {
     if (r.customer?.drivingLicenseStatus !== 'Verified') main.push(licenceNotice('Chưa duyệt giấy phép thì chưa giao được xe.'));
-    if (due) main.push(<Button key="m" title={`Thu tiền thuê ${money(due)}`} kind={delivery ? 'primary' : 'secondary'} onPress={act('Rent')} />);
+    if (due && !rentReported) main.push(<Button key="m" title={`Thu tiền thuê ${money(due)}`} kind={delivery ? 'primary' : 'secondary'} onPress={act('Rent')} />);
     main.push(<Button key="h" title={delivery ? 'Giao xe theo biên bản đã gửi' : 'Lập biên bản giao xe'} kind={delivery && due ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/staff/deliver/[id]', params: { id: r.id } })} />);
   }
   if (r.status === 'InProgress') {
     if (askedMore) main.push(<Notice key="x" tone="warn" title="Khách xin gia hạn">{`Đến ${dateTime(r.extensionRequestedTo)}.`}</Notice>, <Button key="e" title="Đồng ý gia hạn" onPress={act('extend')} />, <Button key="ed" title="Không gia hạn được" kind="secondary" onPress={act('decline')} />);
-    if (due) main.push(<Button key="m" title={`Thu tiền thuê ${money(due)}`} kind={returned ? 'primary' : 'secondary'} onPress={act('Rent')} />);
+    if (due && !rentReported) main.push(<Button key="m" title={`Thu tiền thuê ${money(due)}`} kind={returned ? 'primary' : 'secondary'} onPress={act('Rent')} />);
     if (!returned) main.push(<Button key="t" title="Nhận xe và nghiệm thu" kind={askedMore ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/staff/return/[id]', params: { id: r.id } })} />);
     else if (disputed) main.push(<Notice key="dn" tone="bad" title="Khách khiếu nại phiếu nghiệm thu">{r.settlementDisputeReason ?? ''}</Notice>, <Button key="rs" title="Trả lời khiếu nại" onPress={act('resolve')} />);
     else main.push(<Notice key="w" tone="info" title="Chờ khách xác nhận quyết toán">{r.settlementDueAt ? `Hạn trả lời ${dateTime(r.settlementDueAt)}.` : 'Khách xác nhận trên ứng dụng hoặc trang web.'}</Notice>);
@@ -75,12 +77,13 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
       {open === 'approve' ? <TextForm title="Duyệt đơn này?" intro="Giữ xe cho khách trong thời gian thuê và báo khách ký hợp đồng. Gọi khách xác nhận trước khi duyệt." label="Ghi chú nội bộ (không bắt buộc)" optional max={1000} action="Duyệt đơn" done="Đã duyệt đơn" onClose={close} send={(t) => rentalsApi.confirm(r.id, t || undefined)} /> : null}
       {open === 'reject' ? <TextForm title="Từ chối đơn này?" label="Lý do gửi khách" min={5} max={500} danger action="Từ chối đơn" done="Đã từ chối đơn" onClose={close} send={(t) => rentalsApi.reject(r.id, t)} /> : null}
       {open === 'badDeposit' ? <TextForm title="Báo chưa nhận được cọc" intro="Khách sẽ được báo để kiểm tra lại giao dịch." label="Đã kiểm tra những gì" min={10} max={300} danger action="Báo khách" done="Đã báo khách" onClose={close} send={(t) => rentalsApi.rejectDepositReport(r.id, t)} /> : null}
+      {open === 'badRent' ? <TextForm title="Báo chưa nhận được tiền thuê" intro="Khách sẽ được báo để kiểm tra lại." label="Đã kiểm tra những gì" min={10} max={300} danger action="Báo khách" done="Đã báo khách" onClose={close} send={(t) => rentalsApi.rejectRentReport(r.id, t)} /> : null}
       {open === 'decline' ? <TextForm title="Không gia hạn được" label="Lý do gửi khách" min={10} max={500} action="Trả lời khách" done="Đã trả lời khách" onClose={close} send={(t) => rentalsApi.declineExtension(r.id, t)} /> : null}
       {open === 'escalate' ? <TextForm title="Báo quản trị viên" intro="Dùng khi xe quá hạn lâu và đã liên hệ khách mà chưa có kết quả." label="Tình hình" min={10} max={1000} action="Báo quản trị viên" done="Đã báo quản trị viên" onClose={close} send={(note) => rentalsApi.addFollowUp(r.id, { kind: 'Escalation', note })} /> : null}
       {open === 'recovery' ? <TextForm title="Quyết định xử lý" label="Quyết định và người thực hiện" min={10} max={1000} action="Lưu quyết định" done="Đã lưu quyết định" onClose={close} send={(note) => rentalsApi.addFollowUp(r.id, { kind: 'Recovery', note })} /> : null}
       {open === 'resolve' ? <TextForm title="Trả lời khiếu nại" intro="Khách đọc được câu trả lời và có thêm thời gian xác nhận quyết toán. Cần sửa số liệu trong phiếu thì quản trị viên làm trên web trước." label="Trả lời" min={15} max={500} action="Gửi trả lời" done="Đã trả lời khiếu nại" onClose={close} send={(t) => rentalsApi.resolveDispute(r.id, t)} /> : null}
       {open === 'deposit' ? <MoneyForm title="Ghi nhận tiền cọc" amount={r.depositAmount} first={r.depositReportedAt ? 2 : r.depositCashRequestedAt ? 1 : undefined} onClose={close} done="Đã ghi nhận tiền cọc" send={(m, ref) => rentalsApi.recordDeposit(r.id, r.depositAmount, m, ref)} /> : null}
-      {open === 'Rent' ? <MoneyForm title="Thu tiền thuê" amount={due} onClose={close} done="Đã ghi nhận tiền thuê" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Rent', m, ref)} /> : null}
+      {open === 'Rent' ? <MoneyForm title="Thu tiền thuê" amount={due} first={r.rentReportedAt ? (r.rentReportedCash ? 1 : 2) : undefined} onClose={close} done="Đã ghi nhận tiền thuê" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Rent', m, ref)} /> : null}
       {open === 'Extra' ? <MoneyForm title="Thu phụ phí vượt cọc" amount={extra} onClose={close} done="Đã ghi nhận phụ phí" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Extra', m, ref)} /> : null}
       {open === 'Refund' ? (
         <MoneyForm title="Hoàn cọc cho khách" amount={r.depositRefundAmount} first={2} onClose={close} done="Đã ghi nhận hoàn cọc" send={(m, ref) => rentalsApi.recordMoney(r.id, 'Refund', m, ref)}>

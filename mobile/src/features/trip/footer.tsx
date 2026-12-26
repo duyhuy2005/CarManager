@@ -6,15 +6,15 @@ import { dateTime, money, now } from '@/lib/format';
 import { handover, isDisputed, isReturned, isSigned, licenceSent, rentalPlate, rentalVehicle, rentDue } from '@/lib/rental';
 import { useAuth } from '@/state/auth';
 import { useAction, usePolicy } from '@/state/queries';
-import { Button, confirm, Field, FormError, Notice, Row, Sheet } from '@/ui';
+import { Button, Choice, confirm, Field, FormError, Notice, Row, Sheet, Txt } from '@/ui';
 
 /** Bước này khách có việc phải bấm hay chỉ chờ cơ sở; thanh nút cuối màn hình chỉ hiện khi có việc */
 export function hasStepAction(r: Rental, licenceStatus?: string) {
   switch (r.status) {
     case 'PendingConfirmation': return !licenceSent(licenceStatus);
     case 'Confirmed': return !isSigned(r) || (!r.depositPaid && !r.depositReportedAt);
-    case 'Deposited': return !!handover(r, 'Delivery') && !!r.rentPaid;
-    case 'InProgress': return isReturned(r) ? !isDisputed(r) && !rentDue(r) : !r.returnNotifiedAt;
+    case 'Deposited': return !!handover(r, 'Delivery');
+    case 'InProgress': return isReturned(r) ? !isDisputed(r) : !r.returnNotifiedAt;
     default: return false;
   }
 }
@@ -32,12 +32,18 @@ export function StepAction({ rental: r }: { rental: Rental }) {
     if (isSigned(r)) return <Button title={r.depositCashRequestedAt ? 'Xem cách đóng cọc' : `Đặt cọc ${money(r.depositAmount)}`} onPress={() => router.push({ pathname: '/deposit/[id]', params: { id: r.id } })} />;
     return licenceSent(user?.drivingLicenseStatus) ? <Button title="Đọc và ký hợp đồng" onPress={() => router.push({ pathname: '/contract/[id]', params: { id: r.id } })} /> : sendLicence;
   }
+  if (rentDue(r) && (r.status === 'Deposited' || isReturned(r))) return <RentAction rental={r} />;
   if (r.status === 'Deposited') {
     const receive = async () => {
       if (!(await confirm({ title: 'Xác nhận đã nhận xe?', body: 'Bạn đồng ý với số km, mức nhiên liệu và tình trạng xe trong biên bản.', action: 'Tôi đã nhận xe' }))) return;
       await run(() => rentalsApi.confirmDelivery(r.id), 'Đã nhận xe, chúc bạn đi đường an toàn');
     };
-    return <><FormError text={error} /><Button title="Tôi đã kiểm tra và nhận xe" busy={busy} onPress={receive} /></>;
+    return (
+      <>
+        <FormError text={error} />
+        <Button title="Tôi đã kiểm tra và nhận xe" busy={busy} onPress={receive} />
+      </>
+    );
   }
   if (isReturned(r)) {
     const agree = async () => {
@@ -50,6 +56,32 @@ export function StepAction({ rental: r }: { rental: Rental }) {
     <>
       <Button title="Bàn giao trả xe" onPress={() => setReturning(true)} />
       {returning ? <ReturnSheet rental={r} onClose={() => setReturning(false)} /> : null}
+    </>
+  );
+}
+
+const RENT_METHODS = [{ value: 'cash', label: 'Tiền mặt' }, { value: 'bank', label: 'Chuyển khoản' }] as const;
+
+/** Khách tự báo đã trả tiền thuê; nhân viên xác nhận xong thì nút của bước hiện ra */
+function RentAction({ rental: r }: { rental: Rental }) {
+  const { busy, error, setError, run } = useAction();
+  const [asking, setAsking] = useState(false);
+  const [method, setMethod] = useState<'cash' | 'bank' | null>(null);
+  const due = money(rentDue(r));
+  if (r.rentReportedAt) return <Button title="Chờ cơ sở xác nhận tiền thuê" disabled onPress={() => undefined} />;
+  const send = async () => {
+    if (!method) { setError('Chọn cách bạn đã trả.'); return; }
+    if (await run(() => rentalsApi.reportRent(r.id, method === 'cash'), 'Đã báo cơ sở')) setAsking(false);
+  };
+  return (
+    <>
+      <Button title={`Tôi đã trả ${due} tiền thuê`} onPress={() => { setError(null); setAsking(true); }} />
+      <Sheet visible={asking} title="Báo đã trả tiền thuê" onClose={() => setAsking(false)}>
+        <Txt>{`Bấm khi bạn đã trả ${due}. Nhân viên xác nhận nhận được tiền thì bạn đi tiếp.`}</Txt>
+        <Choice label="Bạn đã trả bằng" options={RENT_METHODS} value={method} onChange={setMethod} />
+        <FormError text={error} />
+        <Button title="Báo cơ sở" busy={busy} onPress={send} />
+      </Sheet>
     </>
   );
 }

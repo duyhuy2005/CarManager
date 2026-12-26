@@ -162,6 +162,9 @@ export interface Rental {
   depositPaid?: boolean;
   rentPaid?: boolean;
   rentPaidAmount?: number;
+  /** Khách báo đã trả tiền thuê, chờ nhân viên xác nhận */
+  rentReportedAt?: string;
+  rentReportedCash?: boolean;
   refundPaid?: boolean;
   extraPaid?: boolean;
   totalPenaltyAmount: number;

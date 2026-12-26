@@ -156,6 +156,7 @@ export const rentalsApi = {
   uploadDepositProof: async (id: number, image: LocalImage) => api.upload<Ack>(`/rentals/${id}/deposit-proof`, await toFormData(image)),
   reportDeposit: (id: number, referenceCode: string) => api.post(`/rentals/${id}/record-deposit`, { paymentMethod: 2, referenceCode }),
   requestCashDeposit: (id: number) => api.post(`/rentals/${id}/deposit-cash-request`),
+  reportRent: (id: number, cash: boolean) => api.post(`/rentals/${id}/rent-report`, { cash }),
   confirmDelivery: (id: number) => api.post(`/rentals/${id}/confirm-delivery-handover`),
   requestExtension: (id: number, newEndDate: string, note?: string) => api.post(`/rentals/${id}/extension-request`, { newEndDate, note }),
   notifyReturn: (id: number, note?: string) => api.post(`/rentals/${id}/notify-return`, { note }),
@@ -168,6 +169,7 @@ export const rentalsApi = {
   reject: (id: number, reason: string) => api.post(`/rentals/${id}/reject`, { reason }),
   recordDeposit: (id: number, amount: number, paymentMethod: PayMethod, referenceCode?: string) =>
     api.post(`/rentals/${id}/record-deposit`, { amount, paymentMethod, referenceCode }),
+  rejectRentReport: (id: number, reason: string) => api.post(`/rentals/${id}/reject-rent-report`, { reason }),
   rejectDepositReport: (id: number, reason: string) => api.post(`/rentals/${id}/reject-deposit-report`, { reason }),
   reconcileDeposit: (id: number, received: boolean, reference: string) => api.post(`/rentals/${id}/reconcile-deposit`, { received, reference }),
   recordMoney: (id: number, kind: 'Rent' | 'Refund' | 'Extra', paymentMethod: PayMethod, reference?: string) =>

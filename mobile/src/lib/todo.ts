@@ -1,6 +1,6 @@
 import type { MaintenanceRow, Rental } from '@/api/types';
 import { money, now, shortDateTime, since, vn } from './format';
-import { customerName, customerPhone, extraOwed, isDisputed, isNoShow, isOverdue, isReturned, refundOwed, rentalPlate, rentalVehicle } from './rental';
+import { customerName, customerPhone, extraOwed, isDisputed, isNoShow, isOpen, isOverdue, isReturned, refundOwed, rentalPlate, rentalVehicle } from './rental';
 
 export interface TodoItem {
   key: string;
@@ -41,6 +41,7 @@ export function buildTodo(rentals: Rental[], maintenance: MaintenanceRow[]): Tod
     ...by(out.filter((r) => isToday(r.endDate) && !isOverdue(r)), 'endDate').map((r) => item(r, 'Nhận xe về hôm nay', false, `Hẹn trả ${shortDateTime(r.endDate)}`)),
     ...rentals.filter((r) => r.status === 'Confirmed' && r.depositReportedAt).map((r) => item(r, 'Khách báo đã chuyển cọc', false, `Báo lúc ${shortDateTime(r.depositReportedAt)}`)),
     ...rentals.filter((r) => r.status === 'Confirmed' && r.depositCashRequestedAt && !r.depositReportedAt).map((r) => item(r, 'Khách đặt cọc tiền mặt', false, r.depositDueAt ? `Đến đóng trước ${shortDateTime(r.depositDueAt)}` : `Báo lúc ${shortDateTime(r.depositCashRequestedAt)}`)),
+    ...rentals.filter((r) => isOpen(r) && r.rentReportedAt).map((r) => item(r, 'Khách báo đã trả tiền thuê', false, `Báo lúc ${shortDateTime(r.rentReportedAt)}`)),
     ...rentals.filter((r) => r.depositReconcilePending).map((r) => item(r, 'Đối chiếu cọc đơn đã đóng', false, r.depositReportedAt ? `Báo lúc ${shortDateTime(r.depositReportedAt)}` : 'Kiểm tra sao kê')),
     ...by(rentals.filter((r) => r.status === 'PendingConfirmation'), 'startDate').map((r) => item(r, 'Đơn chờ duyệt', false, `Nhận xe ${shortDateTime(r.startDate)}`)),
     ...rentals.filter((r) => r.status === 'InProgress' && isReturned(r)).map((r) => {
