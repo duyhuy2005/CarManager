@@ -97,6 +97,29 @@ public class PartnerRegistrationsController : ControllerBase
             });
         }
 
+        // Ảnh gửi kèm phải đọc được hết trước khi ghi tệp nào xuống đĩa
+        var attachments = new Dictionary<string, Attachment>();
+        foreach (var (key, value, isDoc) in new[]
+        {
+            (nameof(dto.FrontPhotoUrl), dto.FrontPhotoUrl, false),
+            (nameof(dto.RearPhotoUrl), dto.RearPhotoUrl, false),
+            (nameof(dto.LeftSidePhotoUrl), dto.LeftSidePhotoUrl, false),
+            (nameof(dto.RightSidePhotoUrl), dto.RightSidePhotoUrl, false),
+            (nameof(dto.InteriorPhotoUrl), dto.InteriorPhotoUrl, false),
+            (nameof(dto.OdometerPhotoUrl), dto.OdometerPhotoUrl, false),
+            (nameof(dto.EngineBayPhotoUrl), dto.EngineBayPhotoUrl, false),
+            (nameof(dto.RegistrationDocUrl), dto.RegistrationDocUrl, true),
+            (nameof(dto.InspectionCertificateUrl), dto.InspectionCertificateUrl, true),
+            (nameof(dto.ProofOfOwnershipDocUrl), dto.ProofOfOwnershipDocUrl, true),
+            (nameof(dto.InsuranceDocUrl), dto.InsuranceDocUrl, true),
+        })
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            var (attachment, problem) = ReadAttachment(value.Trim(), isDoc);
+            if (attachment == null) return BadRequest(new { success = false, message = problem });
+            attachments[key] = attachment;
+        }
+
         // 4. Sinh mã hồ sơ duy nhất: DKDT + YYYYMM + 4 số ngẫu nhiên
         var now = DateTime.UtcNow;
         var prefix = $"DKDT{now:yyyyMM}";
@@ -109,6 +132,38 @@ public class PartnerRegistrationsController : ControllerBase
             randomSuffix = Random.Shared.Next(1000, 9999).ToString();
             registrationCode = $"{prefix}{randomSuffix}";
         }
+
+        // Ảnh xe vào kho ảnh xe (sẽ thành ảnh công khai khi xe được duyệt), giấy tờ vào kho bảo mật; hồ sơ chỉ giữ đường dẫn
+        var savedFiles = new List<string>();
+        var legalDocs = new List<SecureDocument>();
+        try
+        {
+            foreach (var (key, file) in attachments)
+            {
+                if (file.Bytes == null) continue;
+                using var input = new MemoryStream(file.Bytes);
+                var (path, storedName, size) = await _storageService.SaveFileAsync(input, key + file.Ext, file.IsDoc ? $"partner-legal/{registrationCode}" : VehiclesController.PhotoFolder);
+                savedFiles.Add(path);
+                file.Link = file.IsDoc ? path : VehiclesController.PhotoUrlPrefix + storedName;
+                if (file.IsDoc)
+                    legalDocs.Add(new SecureDocument
+                    {
+                        EntityType = "PartnerRegistration",
+                        OriginalFileName = key + file.Ext,
+                        StoredFileName = storedName,
+                        StorageRelativePath = path,
+                        FileSizeBytes = size,
+                        ContentType = file.Ext switch { ".pdf" => "application/pdf", ".png" => "image/png", ".webp" => "image/webp", _ => "image/jpeg" },
+                        UploadedAt = now
+                    });
+            }
+        }
+        catch
+        {
+            foreach (var path in savedFiles) _storageService.DeleteFile(path);
+            throw;
+        }
+        string? Link(string key) => attachments.TryGetValue(key, out var a) ? a.Link : null;
 
         // 5. Tạo hồ sơ đăng ký (Lưu ý: XE CHƯA ĐƯỢC TẠO VÀO BẢNG VEHICLES)
         var registration = new PartnerRegistration
@@ -147,18 +202,18 @@ public class PartnerRegistrationsController : ControllerBase
             ExpectedRentalPricePerDay = dto.ExpectedRentalPricePerDay > 0 ? dto.ExpectedRentalPricePerDay : 800000,
             VehicleDescription = dto.VehicleDescription?.Trim(),
 
-            FrontPhotoUrl = dto.FrontPhotoUrl,
-            RearPhotoUrl = dto.RearPhotoUrl,
-            LeftSidePhotoUrl = dto.LeftSidePhotoUrl,
-            RightSidePhotoUrl = dto.RightSidePhotoUrl,
-            InteriorPhotoUrl = dto.InteriorPhotoUrl,
-            OdometerPhotoUrl = dto.OdometerPhotoUrl,
-            EngineBayPhotoUrl = dto.EngineBayPhotoUrl,
+            FrontPhotoUrl = Link(nameof(dto.FrontPhotoUrl)),
+            RearPhotoUrl = Link(nameof(dto.RearPhotoUrl)),
+            LeftSidePhotoUrl = Link(nameof(dto.LeftSidePhotoUrl)),
+            RightSidePhotoUrl = Link(nameof(dto.RightSidePhotoUrl)),
+            InteriorPhotoUrl = Link(nameof(dto.InteriorPhotoUrl)),
+            OdometerPhotoUrl = Link(nameof(dto.OdometerPhotoUrl)),
+            EngineBayPhotoUrl = Link(nameof(dto.EngineBayPhotoUrl)),
 
-            RegistrationDocUrl = dto.RegistrationDocUrl,
-            InspectionCertificateUrl = dto.InspectionCertificateUrl,
-            ProofOfOwnershipDocUrl = dto.ProofOfOwnershipDocUrl,
-            InsuranceDocUrl = dto.InsuranceDocUrl,
+            RegistrationDocUrl = Link(nameof(dto.RegistrationDocUrl)),
+            InspectionCertificateUrl = Link(nameof(dto.InspectionCertificateUrl)),
+            ProofOfOwnershipDocUrl = Link(nameof(dto.ProofOfOwnershipDocUrl)),
+            InsuranceDocUrl = Link(nameof(dto.InsuranceDocUrl)),
 
             ExpectedCooperationDuration = dto.ExpectedCooperationDuration ?? "1 năm",
             SpecialRequests = dto.SpecialRequests,
@@ -181,7 +236,18 @@ public class PartnerRegistrationsController : ControllerBase
             Timestamp = now
         });
 
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch
+        {
+            foreach (var path in savedFiles) _storageService.DeleteFile(path);
+            throw;
+        }
+        if (legalDocs.Count > 0)
+        {
+            foreach (var d in legalDocs) d.EntityId = registration.Id;
+            _context.SecureDocuments.AddRange(legalDocs);
+            await _context.SaveChangesAsync();
+        }
 
         return Ok(new
         {
@@ -2304,6 +2370,35 @@ public class PartnerRegistrationsController : ControllerBase
         string code;
         do { code = $"{head}{seq:D3}"; seq++; } while (taken.Contains(code));
         return code;
+    }
+
+    private sealed class Attachment
+    {
+        public byte[]? Bytes { get; init; }
+        public string Ext { get; init; } = "";
+        public bool IsDoc { get; init; }
+        public string? Link { get; set; }
+    }
+
+    private const int MaxAttachmentBytes = 5_000_000;
+
+    /// <summary>Đọc một ảnh gửi kèm: data URL từ máy người dùng, hoặc liên kết https (ảnh mẫu). Loại tệp xét theo nội dung, không tin phần khai báo.</summary>
+    private static (Attachment? File, string? Problem) ReadAttachment(string value, bool isDoc)
+    {
+        if (!value.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return value.Length <= 500 && Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+                ? (new Attachment { IsDoc = isDoc, Link = value }, null)
+                : (null, "Ảnh gửi kèm không hợp lệ. Chọn lại ảnh từ máy.");
+        var comma = value.IndexOf(',');
+        if (comma < 0 || !value[..comma].EndsWith(";base64", StringComparison.OrdinalIgnoreCase)) return (null, "Ảnh gửi kèm không hợp lệ. Chọn lại ảnh từ máy.");
+        if ((value.Length - comma) / 4L * 3 > MaxAttachmentBytes) return (null, "Mỗi tệp gửi kèm tối đa 5 MB.");
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(value[(comma + 1)..]); }
+        catch (FormatException) { return (null, "Ảnh gửi kèm bị lỗi. Chọn lại ảnh từ máy."); }
+        var ext = VehiclesController.ImageExtension(bytes) ?? (isDoc && bytes.AsSpan().StartsWith("%PDF"u8) ? ".pdf" : null);
+        return ext == null
+            ? (null, isDoc ? "Giấy tờ phải là ảnh JPG, PNG, WebP hoặc tệp PDF." : "Ảnh xe phải là JPG, PNG hoặc WebP.")
+            : (new Attachment { Bytes = bytes, Ext = ext, IsDoc = isDoc }, null);
     }
 
     private int GetCurrentUserId()

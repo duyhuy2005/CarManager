@@ -938,8 +938,8 @@ public class VehiclesController : ControllerBase
     private const int MaxPhotos = 20;
     private static readonly string[] PhotoGroups = { "exterior", "interior", "trunk", "damage" };
     private static readonly System.Text.Json.JsonSerializerOptions WebJson = new(System.Text.Json.JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    private const string PhotoFolder = "vehicle-photos";
-    private const string PhotoUrlPrefix = "/api/vehicles/photos/";
+    internal const string PhotoFolder = "vehicle-photos";
+    internal const string PhotoUrlPrefix = "/api/vehicles/photos/";
     private static readonly System.Text.Json.JsonSerializerOptions PlainJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Mọi ảnh của xe, ảnh bìa đứng đầu.</summary>
@@ -974,7 +974,7 @@ public class VehiclesController : ControllerBase
         catch (IOException) { /* tệp đang được đọc: để lại, không làm hỏng thao tác lưu */ }
     }
 
-    private static string? ImageExtension(byte[] b)
+    internal static string? ImageExtension(byte[] b)
     {
         if (b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ".jpg";
         if (b.Length > 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return ".png";
