@@ -329,6 +329,8 @@ export const rentalsApi = {
     const res = await api.post<{ success: boolean; path: string; message?: string }>(`/rentals/${id}/handover-photo`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
     return res.data;
   },
+  /** Dùng ảnh trong hồ sơ của xe làm ảnh mẫu cho biên bản */
+  useHandoverSample: async (id: number, url: string) => (await api.post<{ success: boolean; path: string }>(`/rentals/${id}/handover-photo-sample`, { url })).data,
   getHandoverPhoto: async (id: number, path: string) => {
     const res = await api.get(`/rentals/${id}/handover-photo`, { params: { path }, responseType: 'blob' });
     return res.data as Blob;

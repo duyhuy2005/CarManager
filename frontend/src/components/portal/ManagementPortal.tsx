@@ -70,6 +70,8 @@ import {
 import { ShiftHandoverPanel } from './admin/ShiftHandoverPanel';
 import dayjs from 'dayjs';
 import { HandoverPhoto } from '../shared/HandoverPhoto';
+import { HANDOVER_SAMPLES, sampleFile } from './handoverSamples';
+import type { HandoverSlot } from '../../types';
 import { physicalStatusLabel } from '../../vehicleStatus';
 import { MaintenanceTab } from './MaintenanceTab';
 import { VehicleDocumentsTab } from './VehicleDocumentsTab';
@@ -81,6 +83,7 @@ import { PortalMenu } from './PortalMenu';
 import { buildTodo } from './home/todo';
 import { currentRange, type HomePeriod } from './home/period';
 import { RentalHistory } from './RentalHistory';
+import { PHOTO_ANGLES } from '../../vehiclePhotos';
 import { photoUrl, vehicleDocumentsApi } from '../../api';
 import type { MaintenanceRow, RevenueMonth, VehicleDocumentRow } from '../../api';
 import '../../home.css';
@@ -148,6 +151,8 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
   const [handoverBookingId, setHandoverBookingId] = useState<number | undefined>(undefined);
   // Biên bản đã gửi khách thì khoá; Admin điều chỉnh phải ghi lý do
   const [handoverCorrecting, setHandoverCorrecting] = useState(false);
+  const [sampleSlot, setSampleSlot] = useState<HandoverSlot | null>(null);
+  const [sampleUrl, setSampleUrl] = useState<string | null>(null);
   const [uploadingPhotoSlot, setUploadingPhotoSlot] = useState<string | null>(null);
   const [handoverCorrectionReason, setHandoverCorrectionReason] = useState('');
   const [handoverOdo, setHandoverOdo] = useState<number | null>(null);
@@ -444,23 +449,49 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
       message.error('Kích thước ảnh tối đa 10MB.');
       return;
     }
+    await uploadHandoverFile(slotKey, file);
+  };
+
+  /** Nhận tệp tải từ máy, hoặc đường dẫn một ảnh trong hồ sơ của xe để dùng làm ảnh mẫu */
+  const uploadHandoverFile = async (slotKey: HandoverSlot, source: File | string) => {
+    if (!handoverBookingId) {
+      message.error('Chọn đơn thuê trước khi tải ảnh.');
+      return false;
+    }
     const setters = { front: setHandoverFrontImage, rear: setHandoverRearImage, left: setHandoverLeftImage, right: setHandoverRightImage, dashboard: setHandoverDashboardImage };
     try {
       setUploadingPhotoSlot(slotKey);
       // Ảnh lưu thành tệp trên máy chủ; biên bản chỉ giữ đường dẫn
-      const res = await rentalsApi.uploadHandoverPhoto(handoverBookingId, file);
+      const res = typeof source === 'string' ? await rentalsApi.useHandoverSample(handoverBookingId, source) : await rentalsApi.uploadHandoverPhoto(handoverBookingId, source);
       if (res.success) {
         setters[slotKey](res.path);
-        message.success('Đã tải ảnh lên');
+        message.success({ key: 'handover-photo', content: 'Đã tải ảnh lên' });
       }
+      return res.success;
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Không tải được ảnh. Thử lại.');
+      return false;
     } finally {
       setUploadingPhotoSlot(null);
     }
   };
 
+  /** Ảnh thật của đúng chiếc xe trong đơn, không tính ảnh vết xước */
+  const handoverCar = vehicles.find((v) => v.id === rentals.find((r) => r.id === handoverBookingId)?.vehicleId);
+  const carPhotos = (handoverCar?.photos ?? []).filter((p) => p.group !== 'damage' && p.url.startsWith('/api/vehicles/photos/'));
+  const carSample = (slot: HandoverSlot) => carPhotos.find((p) => p.angles?.includes(slot))?.url;
 
+  /** Điền ảnh mẫu: ưu tiên ảnh thật của xe, góc nào chưa có thì dùng hình minh hoạ */
+  const applyHandoverSamples = async (slots: HandoverSlot[], url?: string) => {
+    for (const slot of slots) {
+      try {
+        if (!(await uploadHandoverFile(slot, url ?? carSample(slot) ?? (await sampleFile(slot))))) return;
+      } catch {
+        message.error('Chưa mở được ảnh mẫu. Thử lại.');
+        return;
+      }
+    }
+  };
 
   // Máy ở quầy hay bị bỏ quên khi đang đăng nhập: không thao tác 30 phút thì tự đăng xuất
   const logoutRef = useRef(onLogout);
@@ -1763,8 +1794,17 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                   <div className={`space-y-3 ${handoverLocked ? 'pointer-events-none opacity-60' : ''}`} aria-disabled={handoverLocked}>
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-medium text-stone-700">
-                        Ảnh 5 góc ngoại quan & taplo (chụp xe thật, tải từ máy):
+                        Ảnh 5 góc ngoại quan & taplo (theo ảnh mẫu, hoặc tải ảnh từ máy):
                       </label>
+                      {handoverPhotosMissing() > 0 && (
+                        <Button
+                          size="small"
+                          loading={!!uploadingPhotoSlot}
+                          onClick={() => applyHandoverSamples(([['front', handoverFrontImage], ['rear', handoverRearImage], ['left', handoverLeftImage], ['right', handoverRightImage], ['dashboard', handoverDashboardImage]] as const).filter(([, path]) => !path).map(([slot]) => slot))}
+                        >
+                          Dùng ảnh mẫu cho ô trống
+                        </Button>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -1817,21 +1857,53 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                               </div>
                             </div>
                           ) : (
-                            <label
-                              htmlFor={`handover-file-${slot.key}`}
-                              className="p-3 rounded-lg border-2 border-dashed border-stone-300 bg-stone-50 flex flex-col items-center justify-center text-center hover:border-brand-600 hover:bg-brand-50/30 transition cursor-pointer h-28"
-                            >
-                              <UploadCloud className={`w-5 h-5 mb-1 ${uploadingPhotoSlot === slot.key ? 'text-brand-600 animate-pulse' : 'text-stone-400'}`} />
-                              <div className="font-medium text-stone-900 text-xs">{slot.title}</div>
-                              <div className="text-xs text-stone-400 mt-0.5">{slot.desc}</div>
-                              <span className="mt-1.5 text-xs font-medium text-brand-700 bg-brand-100 px-2 py-0.5 rounded-md">
-                                Tải ảnh từ máy
-                              </span>
-                            </label>
+                            <div className="relative rounded-lg border-2 border-dashed border-stone-300 bg-stone-50 overflow-hidden hover:border-brand-600 transition">
+                              <button type="button" className="relative block w-full cursor-zoom-in" aria-label={`Xem ảnh mẫu ${slot.title}`} onClick={() => { setSampleSlot(slot.key); setSampleUrl(carSample(slot.key) ?? null); }}>
+                                <img src={carSample(slot.key) ? photoUrl(carSample(slot.key)!) : HANDOVER_SAMPLES[slot.key].image} alt="" className="w-full h-24 object-cover opacity-70" />
+                                <span className="absolute top-1.5 left-1.5 text-xs font-medium text-white bg-black/60 px-1.5 py-0.5 rounded">Xem mẫu</span>
+                              </button>
+                              <label htmlFor={`handover-file-${slot.key}`} className="block p-2 text-center cursor-pointer hover:bg-brand-50">
+                                <div className="font-medium text-stone-900 text-xs">{slot.title}</div>
+                                <div className="text-xs text-stone-500 mt-0.5">{slot.desc}</div>
+                                <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-brand-700 bg-brand-100 px-2 py-0.5 rounded-md">
+                                  <UploadCloud className="w-3.5 h-3.5" />
+                                  {uploadingPhotoSlot === slot.key ? 'Đang tải ảnh' : 'Tải ảnh từ máy'}
+                                </span>
+                              </label>
+                            </div>
                           )}
                         </div>
                       ))}
                     </div>
+                    <Modal
+                      open={sampleSlot !== null}
+                      title={sampleSlot ? `Ảnh mẫu ${PHOTO_ANGLES.find((x) => x.value === sampleSlot)?.label.toLowerCase()}` : 'Ảnh mẫu'}
+                      onCancel={() => setSampleSlot(null)}
+                      footer={[
+                        <Button key="close" onClick={() => setSampleSlot(null)}>Đóng</Button>,
+                        <Button key="use" type="primary" onClick={() => { const slot = sampleSlot; setSampleSlot(null); if (slot) applyHandoverSamples([slot], sampleUrl ?? undefined); }}>Dùng ảnh mẫu này</Button>,
+                      ]}
+                    >
+                      {sampleSlot && (
+                        <div className="space-y-3">
+                          <img src={sampleUrl ? photoUrl(sampleUrl) : HANDOVER_SAMPLES[sampleSlot].image} alt="Ảnh mẫu" className="w-full aspect-[4/3] object-contain bg-stone-100 rounded-lg" />
+                          <p className="text-sm text-stone-700">{HANDOVER_SAMPLES[sampleSlot].tip}</p>
+                          {carPhotos.length > 0 && (
+                            <div>
+                              <p className="text-xs text-stone-500 mb-1.5">Ảnh trong hồ sơ xe {handoverCar?.licensePlate}. Bấm để chọn ảnh khác.</p>
+                              <div className="grid grid-cols-4 gap-2">
+                                {carPhotos.map((p, i) => (
+                                  <button key={p.url} type="button" aria-label={`Chọn ảnh ${i + 1}`} aria-pressed={p.url === sampleUrl} onClick={() => setSampleUrl(p.url)}
+                                    className={`rounded-md overflow-hidden border-2 cursor-pointer ${p.url === sampleUrl ? 'border-brand-600' : 'border-transparent hover:border-stone-300'}`}>
+                                    <img src={photoUrl(p.url)} alt="" className="w-full h-16 object-cover" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Modal>
                   </div>
                 </div>
               </div>

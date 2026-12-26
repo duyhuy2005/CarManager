@@ -5,7 +5,7 @@ import { cleanNote, HANDOVER_ANGLES, PAYMENT_LABEL, TRANSACTION_LABEL } from '@/
 import { Card, Divider, handoverPhotoUrl, PrivatePhotos, Row, Section, Txt } from '@/ui';
 
 export function HandoverView({ rentalId, record }: { rentalId: number; record: Handover }) {
-  const photos = HANDOVER_ANGLES.flatMap(({ key, label }) => (record[key] ? [{ url: handoverPhotoUrl(rentalId, record[key]), label }] : []));
+  const photos = HANDOVER_ANGLES.flatMap(({ key, label }) => (record[key] ? [{ url: handoverPhotoUrl(rentalId, record[key]), label: record[key].includes('/mau/') ? `${label} (ảnh mẫu)` : label }] : []));
   return (
     <Card>
       <Row label="Lập lúc" value={dateTime(record.handoverTime)} />

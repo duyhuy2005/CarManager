@@ -38,7 +38,14 @@ export const HandoverPhoto: React.FC<{
       </div>
     );
   }
-  return preview
+  const photo = preview
     ? <Image src={url} alt={alt} className={className} />
     : <img src={url} alt={alt} className={className} />;
+  if (!path.includes('/mau/')) return photo;
+  return (
+    <div className="relative">
+      {photo}
+      <span className="absolute bottom-1 right-1 z-10 pointer-events-none rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">Ảnh mẫu</span>
+    </div>
+  );
 };

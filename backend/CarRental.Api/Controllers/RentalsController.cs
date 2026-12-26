@@ -94,6 +94,32 @@ public class RentalsController : ControllerBase
         return Ok(new { success = true, path, size });
     }
 
+    public class HandoverSampleDto
+    {
+        public string? Url { get; set; }
+    }
+
+    /// <summary>Dùng ảnh trong hồ sơ của đúng chiếc xe làm ảnh mẫu cho biên bản. Tệp nằm trong thư mục "mau" để mọi nơi hiện ảnh đều ghi rõ là ảnh mẫu.</summary>
+    [HttpPost("{id}/handover-photo-sample")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> UseHandoverSample(int id, [FromBody] HandoverSampleDto dto)
+    {
+        var rental = await _context.Rentals.AsNoTracking().Include(r => r.Vehicle).FirstOrDefaultAsync(r => r.Id == id);
+        if (rental?.Vehicle == null) return NotFound(new { success = false, message = "Không tìm thấy đơn thuê." });
+        if (rental.Status != RentalStatus.Deposited && rental.Status != RentalStatus.InProgress)
+            return BadRequest(new { success = false, message = "Chỉ thêm ảnh biên bản cho đơn đang chờ giao hoặc đang thuê." });
+        var prefix = VehiclesController.PhotoUrlPrefix;
+        var photo = VehiclesController.PhotosOf(rental.Vehicle).FirstOrDefault(p => p.Url == dto.Url && p.Url.StartsWith(prefix, StringComparison.Ordinal));
+        if (photo == null) return BadRequest(new { success = false, message = "Ảnh này không có trong hồ sơ của xe." });
+        var (stream, _, _) = await _storage.GetFileStreamAsync($"{VehiclesController.PhotoFolder}/{photo.Url[prefix.Length..]}");
+        if (stream == null) return NotFound(new { success = false, message = "Không còn tệp ảnh này." });
+        await using (stream)
+        {
+            var (path, _, _) = await _storage.SaveFileAsync(stream, "photo" + Path.GetExtension(photo.Url), HandoverPhotoFolder(id) + "/mau");
+            return Ok(new { success = true, path });
+        }
+    }
+
     /// <summary>Khách đánh giá xe sau chuyến đã hoàn tất; mỗi đơn một lần</summary>
     [HttpPost("{id}/review")]
     [Authorize(Roles = "Customer")]
