@@ -1,8 +1,9 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { authApi } from '@/api';
 import type { LocalImage } from '@/lib/images';
 import { now, parsePlainDate, plainDate } from '@/lib/format';
-import { LICENCE_STATUS } from '@/lib/rental';
+import { LICENCE_STATUS, licenceSent } from '@/lib/rental';
 import { checkLicenceNumber, checkName } from '@/lib/validate';
 import { useAuth } from '@/state/auth';
 import { useAction } from '@/state/queries';
@@ -12,6 +13,9 @@ import { Badge, Button, Card, Choice, DateField, Field, FormError, Notice, PickS
 const COMMON = ['B', 'B1', 'B2', 'C1', 'C', 'D1', 'D2', 'D'].map((c) => ({ value: c, label: c }));
 
 export default function LicenceScreen() {
+  // Mở từ một chuyến đang chờ thì gửi xong đưa khách về đúng chuyến đó
+  const trip = useLocalSearchParams<{ trip?: string }>().trip;
+  const router = useRouter();
   const { user, refresh } = useAuth();
   const form = useAction();
   const photo = useAction();
@@ -25,6 +29,7 @@ export default function LicenceScreen() {
   if (!user) return null;
   const status = user.drivingLicenseStatus ?? 'None';
   const hasPhoto = !!user.drivingLicenseFrontImageUrl;
+  const missing = !user.drivingLicenseClass || !user.drivingLicenseExpiry;
 
   const save = async () => {
     const dob = birth.trim() ? parsePlainDate(birth) : undefined;
@@ -47,7 +52,7 @@ export default function LicenceScreen() {
   }, 'Đã gửi ảnh, chờ cơ sở duyệt');
 
   return (
-    <Screen onRefresh={refresh}>
+    <Screen onRefresh={refresh} footer={trip && licenceSent(status) ? <Button title="Tiếp tục chuyến thuê" onPress={() => router.dismissTo({ pathname: '/trip/[id]', params: { id: trip } })} /> : undefined}>
       <Notice tone={LICENCE_STATUS[status].tone} title={LICENCE_STATUS[status].label}>
         {{
           None: 'Điền thông tin và gửi ảnh mặt trước. Cần có ảnh thì mới ký được hợp đồng.',
@@ -56,6 +61,7 @@ export default function LicenceScreen() {
           Rejected: 'Kiểm tra lại thông tin, chụp ảnh rõ cả bốn góc rồi gửi lại.',
         }[status]}
       </Notice>
+      {hasPhoto && missing ? <Notice tone="warn" title="Còn thiếu hạng hoặc ngày hết hạn">Điền hai mục này rồi lưu, cơ sở mới duyệt được giấy phép của bạn.</Notice> : null}
       <Section title="Thông tin trên giấy phép">
         <Card style={{ gap: 16 }}>
           <Field label="Số giấy phép" value={number} onChangeText={setNumber} keyboardType="number-pad" maxLength={12} />
