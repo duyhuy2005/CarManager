@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { partnerRegistrationsApi } from '../../../api';
+import { partnerRegistrationsApi, photoUrl } from '../../../api';
 import type { SystemUser } from '../../../types';
 import { Tag, Button, Modal, Input, Select, Alert, Badge, Steps } from 'antd';
 import { message, modal } from '../../../antdStatic';
@@ -852,25 +852,25 @@ export const PartnerRegistrationsTab: React.FC<PartnerRegistrationsTabProps> = (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {detailData.frontPhotoUrl && (
                   <div className="rounded-lg border border-stone-200 bg-white p-1 text-center">
-                    <img src={detailData.frontPhotoUrl} alt="Đầu xe" className="w-full h-24 object-cover rounded" />
+                    <img src={photoUrl(detailData.frontPhotoUrl)} alt="Đầu xe" className="w-full h-24 object-cover rounded" />
                     <div className="text-xs text-stone-500 mt-1">Đầu xe</div>
                   </div>
                 )}
                 {detailData.rearPhotoUrl && (
                   <div className="rounded-lg border border-stone-200 bg-white p-1 text-center">
-                    <img src={detailData.rearPhotoUrl} alt="Đuôi xe" className="w-full h-24 object-cover rounded" />
+                    <img src={photoUrl(detailData.rearPhotoUrl)} alt="Đuôi xe" className="w-full h-24 object-cover rounded" />
                     <div className="text-xs text-stone-500 mt-1">Đuôi xe</div>
                   </div>
                 )}
                 {detailData.interiorPhotoUrl && (
                   <div className="rounded-lg border border-stone-200 bg-white p-1 text-center">
-                    <img src={detailData.interiorPhotoUrl} alt="Nội thất" className="w-full h-24 object-cover rounded" />
+                    <img src={photoUrl(detailData.interiorPhotoUrl)} alt="Nội thất" className="w-full h-24 object-cover rounded" />
                     <div className="text-xs text-stone-500 mt-1">Nội thất xe</div>
                   </div>
                 )}
                 {detailData.odometerPhotoUrl && (
                   <div className="rounded-lg border border-stone-200 bg-white p-1 text-center">
-                    <img src={detailData.odometerPhotoUrl} alt="Taplo ODO" className="w-full h-24 object-cover rounded" />
+                    <img src={photoUrl(detailData.odometerPhotoUrl)} alt="Taplo ODO" className="w-full h-24 object-cover rounded" />
                     <div className="text-xs text-stone-500 mt-1">Taplo / ODO</div>
                   </div>
                 )}

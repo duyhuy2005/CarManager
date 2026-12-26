@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { partnerRegistrationsApi } from '../../../api';
+import { partnerRegistrationsApi, photoUrl } from '../../../api';
 import { Tag, Button, Modal, Input, Select, Tabs, Alert, Checkbox } from 'antd';
 import { message } from '../../../antdStatic';
 import { DataTable } from '../DataTable';
@@ -1034,7 +1034,7 @@ export const PartnerContractsTab: React.FC<PartnerContractsTabProps> = ({
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                 {(selectedContract.handoverPhotos || []).map((ph: any, idx: number) => (
                                   <div key={idx} className="rounded-lg border border-stone-200 overflow-hidden bg-stone-50">
-                                    <img src={ph.url} alt={ph.label} className="w-full h-20 object-cover" />
+                                    <img src={photoUrl(ph.url)} alt={ph.label} className="w-full h-20 object-cover" />
                                     <div className="px-2 py-1 text-xs font-semibold text-stone-700 truncate">{ph.label}</div>
                                   </div>
                                 ))}

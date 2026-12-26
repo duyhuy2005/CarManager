@@ -18,6 +18,7 @@ import {
   Banknote,
 } from 'lucide-react';
 import { partnerRegistrationsApi } from '../../api';
+import { shrinkImage } from '../../shrinkImage';
 import dayjs from 'dayjs';
 import { findVehiclePhotos, SLOT_ORDER, type PhotoCredit } from '../../vehiclePhotoSearch';
 
@@ -81,7 +82,17 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
   const [findingPhotos, setFindingPhotos] = useState(false);
 
   const handleCustomUpload = (fileKey: string) => async (options: any) => {
-    const { file, onSuccess } = options;
+    const { file, onSuccess, onError } = options;
+    const isPdf = file.type === 'application/pdf' && /DocUrl$|CertificateUrl$/.test(fileKey);
+    let blob: Blob;
+    try {
+      if (isPdf && file.size > 5_000_000) throw new Error('size');
+      blob = isPdf ? file : await shrinkImage(file);
+    } catch (err: any) {
+      message.error(isPdf ? 'Tệp PDF tối đa 5 MB.' : 'Không đọc được ảnh này. Chọn ảnh JPG, PNG hoặc WebP.');
+      onError(err);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
       const dataUrl = e.target?.result as string;
@@ -91,7 +102,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
       onSuccess('ok');
       message.success(`Đã tải tệp lên thành công!`);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   };
 
   const clearPhoto = (fileKey: string) => {
@@ -672,7 +683,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">1. Ảnh đầu xe</div>
-                        <Upload customRequest={handleCustomUpload('frontPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('frontPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.frontPhotoUrl} credit={photoCredits.frontPhotoUrl} onRemove={() => clearPhoto('frontPhotoUrl')} />
@@ -680,7 +691,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
 
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">2. Ảnh đuôi xe</div>
-                        <Upload customRequest={handleCustomUpload('rearPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('rearPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.rearPhotoUrl} credit={photoCredits.rearPhotoUrl} onRemove={() => clearPhoto('rearPhotoUrl')} />
@@ -688,7 +699,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
 
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">3. Thân xe bên trái</div>
-                        <Upload customRequest={handleCustomUpload('leftSidePhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('leftSidePhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.leftSidePhotoUrl} credit={photoCredits.leftSidePhotoUrl} onRemove={() => clearPhoto('leftSidePhotoUrl')} />
@@ -696,7 +707,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
 
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">4. Thân xe bên phải</div>
-                        <Upload customRequest={handleCustomUpload('rightSidePhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('rightSidePhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.rightSidePhotoUrl} credit={photoCredits.rightSidePhotoUrl} onRemove={() => clearPhoto('rightSidePhotoUrl')} />
@@ -704,7 +715,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
 
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">5. Khoang nội thất</div>
-                        <Upload customRequest={handleCustomUpload('interiorPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('interiorPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.interiorPhotoUrl} credit={photoCredits.interiorPhotoUrl} onRemove={() => clearPhoto('interiorPhotoUrl')} />
@@ -712,7 +723,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
 
                       <div>
                         <div className="text-[11px] font-semibold text-slate-600 mb-1">6. Bảng đồng hồ ODO</div>
-                        <Upload customRequest={handleCustomUpload('odometerPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                        <Upload accept="image/*" customRequest={handleCustomUpload('odometerPhotoUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                           <Button size="small" icon={<UploadCloud className="w-3.5 h-3.5" />}>Chọn ảnh</Button>
                         </Upload>
                         <PhotoPreview url={fileUrls.odometerPhotoUrl} credit={photoCredits.odometerPhotoUrl} onRemove={() => clearPhoto('odometerPhotoUrl')} />
@@ -752,7 +763,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                       <div className="font-bold text-xs text-slate-900">1. Giấy đăng ký xe (Cà-vẹt)</div>
                       <p className="text-[11px] text-slate-500">Chụp rõ nét mặt trước và mặt sau của Giấy đăng ký xe bản gốc.</p>
-                      <Upload customRequest={handleCustomUpload('registrationDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                      <Upload accept="image/*,application/pdf" customRequest={handleCustomUpload('registrationDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                         <Button icon={<UploadCloud className="w-4 h-4" />}>Tải ảnh Cà-vẹt xe</Button>
                       </Upload>
                       {fileUrls.registrationDocUrl && <span className="text-xs text-emerald-600 font-bold">✓ Đã tải ảnh lên</span>}
@@ -761,7 +772,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                       <div className="font-bold text-xs text-slate-900">2. Giấy chứng nhận kiểm định (Sổ đăng kiểm)</div>
                       <p className="text-[11px] text-slate-500">Trang ghi thông số kỹ thuật và hạn đăng kiểm còn hiệu lực.</p>
-                      <Upload customRequest={handleCustomUpload('inspectionCertificateUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                      <Upload accept="image/*,application/pdf" customRequest={handleCustomUpload('inspectionCertificateUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                         <Button icon={<UploadCloud className="w-4 h-4" />}>Tải ảnh Đăng kiểm</Button>
                       </Upload>
                       {fileUrls.inspectionCertificateUrl && <span className="text-xs text-emerald-600 font-bold">✓ Đã tải ảnh lên</span>}
@@ -770,7 +781,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                       <div className="font-bold text-xs text-slate-900">3. Giấy tờ chứng minh quyền khai thác (nếu có)</div>
                       <p className="text-[11px] text-slate-500">Hợp đồng mua bán ủy quyền công chứng nếu người đăng ký không đứng tên trên cà-vẹt.</p>
-                      <Upload customRequest={handleCustomUpload('proofOfOwnershipDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                      <Upload accept="image/*,application/pdf" customRequest={handleCustomUpload('proofOfOwnershipDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                         <Button icon={<UploadCloud className="w-4 h-4" />}>Tải giấy tờ ủy quyền</Button>
                       </Upload>
                       {fileUrls.proofOfOwnershipDocUrl && <span className="text-xs text-emerald-600 font-bold">✓ Đã tải ảnh lên</span>}
@@ -779,7 +790,7 @@ export const PartnerRegistrationPage: React.FC<PartnerRegistrationPageProps> = (
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
                       <div className="font-bold text-xs text-slate-900">4. Giấy chứng nhận bảo hiểm</div>
                       <p className="text-[11px] text-slate-500">Bảo hiểm trách nhiệm dân sự bắt buộc hoặc bảo hiểm vật chất xe (thân vỏ).</p>
-                      <Upload customRequest={handleCustomUpload('insuranceDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
+                      <Upload accept="image/*,application/pdf" customRequest={handleCustomUpload('insuranceDocUrl')} maxCount={1} showUploadList={{ showPreviewIcon: false }}>
                         <Button icon={<UploadCloud className="w-4 h-4" />}>Tải ảnh Bảo hiểm</Button>
                       </Upload>
                       {fileUrls.insuranceDocUrl && <span className="text-xs text-emerald-600 font-bold">✓ Đã tải ảnh lên</span>}

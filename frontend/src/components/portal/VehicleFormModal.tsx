@@ -3,6 +3,7 @@ import { AutoComplete, Button, Input, InputNumber, Modal, Select } from 'antd';
 import { message } from '../../antdStatic';
 import { ImagePlus } from 'lucide-react';
 import { photoUrl, vehiclesApi } from '../../api';
+import { shrinkImage } from '../../shrinkImage';
 import type { Vehicle, VehiclePhoto, VehiclePhotoGroup } from '../../types';
 import { PHOTO_GROUPS } from '../../vehiclePhotos';
 import { physicalStatusLabel } from '../../vehicleStatus';
@@ -44,21 +45,6 @@ const toForm = (v: Vehicle): Form => ({
 const coverFirst = (list: Photo[]) => {
   const cover = list.find((p) => p.group !== 'damage');
   return cover && list[0].group === 'damage' ? [cover, ...list.filter((p) => p !== cover)] : list;
-};
-
-/** Thu ảnh về tối đa 1600px trước khi gửi: trang khách tải nhanh và không lộ toạ độ chụp trong tệp gốc */
-const shrink = async (file: File): Promise<Blob> => {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.85));
 };
 
 const Field: React.FC<{ id: string; label: string; children: React.ReactNode }> = ({ id, label, children }) => (
@@ -120,7 +106,7 @@ export const VehicleFormModal: React.FC<Props> = ({ open, vehicle, isAdmin, onCl
     const group = addTo.current;
     for (const file of files.slice(0, room)) {
       try {
-        const blob = await shrink(file);
+        const blob = await shrinkImage(file);
         added.push({ url: URL.createObjectURL(blob), group, blob });
       } catch {
         message.error(`Không đọc được ảnh ${file.name}. Dùng ảnh JPG, PNG hoặc WebP.`);
