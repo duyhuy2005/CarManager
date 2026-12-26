@@ -35,7 +35,8 @@ function Body({ rental: r, content, policy }: { rental: Rental; content: Contrac
   const doc = buildContract(r, content, policy, { citizenId, licence, address });
 
   const sign = async () => {
-    const problem = checkCitizenId(citizenId) ?? checkLicenceNumber(licence) ?? checkAddress(address) ?? (read ? null : 'Đọc hết hợp đồng rồi đánh dấu đồng ý.');
+    // Số GPLX trong hồ sơ là số cơ sở đã đối chiếu (có thể theo mẫu cũ) và ô này bị khoá, nên chỉ kiểm tra số khách vừa nhập
+    const problem = checkCitizenId(citizenId) ?? (content.customer.drivingLicenseNumber ? null : checkLicenceNumber(licence)) ?? checkAddress(address) ?? (read ? null : 'Đọc hết hợp đồng rồi đánh dấu đồng ý.');
     if (problem) { setError(problem); return; }
     if (!(await confirm({ title: 'Ký hợp đồng?', body: `${doc.signer} ký điện tử hợp đồng ${doc.number}. Nội dung được khoá lại sau khi ký.`, action: 'Ký hợp đồng' }))) return;
     const ok = await run(async () => {
@@ -47,7 +48,7 @@ function Body({ rental: r, content, policy }: { rental: Rental; content: Contrac
       });
       await refresh().catch(() => undefined);
     }, 'Đã ký hợp đồng, tiếp theo là đặt cọc');
-    if (ok && router.canGoBack()) router.back();
+    if (ok) router.replace({ pathname: '/deposit/[id]', params: { id: r.id } });
   };
   const share = () => run(() => sharePdf(contractHtml(doc, content), `Hợp đồng ${r.bookingCode}`));
 
