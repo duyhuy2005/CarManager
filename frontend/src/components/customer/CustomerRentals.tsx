@@ -1,3 +1,4 @@
+import { RentalFeeLines } from '../shared/RentalFeeLines';
 import { photoUrl } from '../../api';
 import { HandoverPhoto } from '../shared/HandoverPhoto';
 import React, { useState, useEffect } from 'react';
@@ -717,21 +718,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                 <span className="text-slate-400 font-normal">Chi tiết thanh toán</span>
               </div>
 
-              <div className="flex justify-between text-slate-600">
-                <span>Tiền thuê xe ({selectedRental.rentalDays} ngày):</span>
-                <span className="font-medium text-slate-900">
-                  {selectedRental.baseRentalFee?.toLocaleString('vi-VN')} đ
-                </span>
-              </div>
-
-              {selectedRental.deliveryFee > 0 && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Phí giao xe tận nơi ({selectedRental.deliveryDistanceKm} km):</span>
-                  <span className="font-medium text-slate-900">
-                    {selectedRental.deliveryFee?.toLocaleString('vi-VN')} đ
-                  </span>
-                </div>
-              )}
+              <RentalFeeLines rental={selectedRental} />
 
               <div className="flex justify-between font-bold text-slate-900 pt-1.5 border-t border-slate-200">
                 <span className="text-sm">Tổng tiền thuê xe:</span>

@@ -22,6 +22,7 @@ import { DepositsHeldTab } from './admin/DepositsHeldTab';
 import { StaffPerformanceTab } from './admin/StaffPerformanceTab';
 import { InvoicesTab } from './admin/InvoicesTab';
 import { CustomerRiskTag } from './admin/CustomerRiskCell';
+import { RentalFeeLines } from '../shared/RentalFeeLines';
 import { DepositProofImage } from '../shared/DepositProof';
 import { CustomersTab } from './admin/CustomersTab';
 import { StaffTab } from './admin/StaffTab';
@@ -1343,7 +1344,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                       key: 'finance',
                       render: (_, record) => (
                         <div className="text-xs">
-                          <div>Thuê: <strong className="text-stone-900">{record.baseRentalFee?.toLocaleString('vi-VN')} đ</strong></div>
+                          <div>Thuê: <strong className="text-stone-900">{record.totalAmount?.toLocaleString('vi-VN')} đ</strong></div>
                           <div>Cọc: <strong className="text-amber-700">{record.depositAmount?.toLocaleString('vi-VN')} đ</strong></div>
                         </div>
                       ),
@@ -2515,12 +2516,15 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
 
             <div className="grid grid-cols-2 gap-3 p-3 bg-brand-50/60 rounded-lg border border-brand-100">
               <div>
-                <span className="text-stone-500">Tiền thuê xe thuần:</span>
-                <div className="font-medium text-stone-900 text-base">{selectedRental.baseRentalFee?.toLocaleString('vi-VN')} đ</div>
+                <span className="text-stone-500">Tổng tiền thuê xe:</span>
+                <div className="font-medium text-stone-900 text-base">{selectedRental.totalAmount?.toLocaleString('vi-VN')} đ</div>
               </div>
               <div>
                 <span className="text-stone-500">Tiền cọc bảo đảm (Nợ):</span>
                 <div className="font-medium text-amber-700 text-base">{selectedRental.depositAmount?.toLocaleString('vi-VN')} đ</div>
+              </div>
+              <div className="col-span-2 pt-2 border-t border-brand-100 space-y-1">
+                <RentalFeeLines rental={selectedRental} />
               </div>
             </div>
 
