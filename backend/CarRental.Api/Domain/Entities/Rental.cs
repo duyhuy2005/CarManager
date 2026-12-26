@@ -146,6 +146,9 @@ public class Rental
     /// <summary>Hạn đặt cọc của đơn đã duyệt; quá hạn mà khách chưa cọc, chưa báo chuyển khoản thì đơn tự huỷ</summary>
     public DateTime? DepositDueAt { get; set; }
 
+    /// <summary>Khách chọn đóng cọc tiền mặt tại cơ sở. Chỉ để nhân viên biết mà chờ: chưa có tiền nên đơn vẫn tự huỷ khi quá hạn đặt cọc</summary>
+    public DateTime? DepositCashRequestedAt { get; set; }
+
     /// <summary>Khách báo đã chuyển khoản cọc (chờ nhân viên đối chiếu sao kê rồi mới ghi nhận giao dịch cọc)</summary>
     public DateTime? DepositReportedAt { get; set; }
 

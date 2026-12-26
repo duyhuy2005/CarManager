@@ -1607,6 +1607,9 @@ namespace CarRental.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("DepositCashRequestedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal>("DepositDeductedAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -1789,6 +1792,8 @@ namespace CarRental.Api.Migrations
                             t.Property("CancelFeeRate");
 
                             t.Property("DepositAmount");
+
+                            t.Property("DepositCashRequestedAt");
 
                             t.Property("DepositDeductedAmount");
 

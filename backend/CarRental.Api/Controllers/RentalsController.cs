@@ -143,6 +143,34 @@ public class RentalsController : ControllerBase
 
     private static string DepositProofFolder(int rentalId) => $"deposit-proofs/{rentalId}";
 
+    /// <summary>Khách chọn đóng cọc tiền mặt tại cơ sở: báo nhân viên, không tạo giao dịch và không gia hạn giữ xe</summary>
+    [HttpPost("{id}/deposit-cash-request")]
+    [Authorize(Roles = "Customer")]
+    public async Task<IActionResult> RequestCashDeposit(int id)
+    {
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
+        var rental = await _context.Rentals.Include(r => r.Transactions).Include(r => r.Contract).FirstOrDefaultAsync(r => r.Id == id);
+        if (rental == null || rental.CustomerId != userId) return NotFound(new { success = false, message = "Không tìm thấy đơn thuê." });
+        if (rental.Status != RentalStatus.Confirmed || rental.Transactions.Any(t => t.TransactionType == TransactionType.DepositPayment))
+            return BadRequest(new { success = false, message = "Đơn này không còn chờ đặt cọc." });
+        if (rental.Contract?.SignedAt == null)
+            return BadRequest(new { success = false, message = "Ký hợp đồng trước khi đặt cọc." });
+        if (rental.DepositReportedAt != null)
+            return BadRequest(new { success = false, message = "Bạn đã báo chuyển khoản cọc, cơ sở đang đối chiếu sao kê." });
+        if (rental.DepositDueAt is DateTime due && due < DateTime.UtcNow)
+            return BadRequest(new { success = false, message = "Đã quá hạn đặt cọc của đơn này." });
+        if (rental.DepositCashRequestedAt == null)
+        {
+            rental.DepositCashRequestedAt = DateTime.UtcNow;
+            var before = rental.DepositDueAt is DateTime d ? $" trước {Notifier.Vn(d)}" : "";
+            Audit("REQUEST_CASH_DEPOSIT", rental, new { rental.DepositAmount });
+            await Notifier.AddStaffAsync(_context, rental, "DEPOSIT_CASH_REQUESTED", "Khách đặt cọc tiền mặt",
+                $"Khách sẽ mang {rental.DepositAmount:N0} đ tiền cọc đến cơ sở{before}. Nhận đủ tiền rồi ghi nhận cọc trong đơn.");
+            await _context.SaveChangesAsync();
+        }
+        return Ok(new { success = true, message = "Đã báo cơ sở. Mang tiền cọc đến trước hạn giữ xe, nhân viên ghi nhận là xong." });
+    }
+
     /// <summary>Khách tải ảnh biên lai chuyển khoản cọc của đơn mình (trước khi báo đã chuyển)</summary>
     [HttpPost("{id}/deposit-proof")]
     [Authorize(Roles = "Customer")]
@@ -281,6 +309,7 @@ public class RentalsController : ControllerBase
                 r.BaseRentalFee,
                 r.DepositAmount,
                 r.DepositDueAt,
+                r.DepositCashRequestedAt,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -506,6 +535,7 @@ public class RentalsController : ControllerBase
                 r.BaseRentalFee,
                 r.DepositAmount,
                 r.DepositDueAt,
+                r.DepositCashRequestedAt,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -1338,10 +1368,6 @@ public class RentalsController : ControllerBase
         // Khách chỉ BÁO đã chuyển khoản; tiền cọc chỉ thành giao dịch khi nhân viên đối chiếu sao kê và xác nhận.
         if (userRole == UserRole.Customer.ToString())
         {
-            if (!(await FacilityPolicy.LoadAsync(_context)).HasDepositAccount)
-            {
-                return BadRequest(new { success = false, message = "Cơ sở chưa khai báo tài khoản nhận cọc. Vui lòng đóng cọc trực tiếp tại cơ sở." });
-            }
             if (rental.DepositProofPath == null)
             {
                 return BadRequest(new { success = false, message = "Tải ảnh biên lai chuyển khoản (ảnh chụp màn hình giao dịch) trước khi báo đã chuyển." });
@@ -1353,8 +1379,9 @@ public class RentalsController : ControllerBase
             rental.DepositReportedAt = DateTime.UtcNow;
             rental.DepositReportReference = string.IsNullOrWhiteSpace(request.ReferenceCode) ? $"COC {rental.BookingCode}" : request.ReferenceCode.Trim()[..Math.Min(100, request.ReferenceCode.Trim().Length)];
             Audit("REPORT_DEPOSIT", rental, new { rental.DepositAmount, Reference = rental.DepositReportReference });
+            var from = rental.Customer?.RefundAccountNumber is { Length: >= 4 } no ? $" từ tài khoản {rental.Customer.RefundBankName} đuôi {no[^4..]}" : "";
             await Notifier.AddStaffAsync(_context, rental, "DEPOSIT_REPORTED", "Khách báo đã chuyển cọc",
-                $"Khách báo chuyển {rental.DepositAmount:N0} đ, nội dung \"{rental.DepositReportReference}\". Đối chiếu sao kê rồi xác nhận cọc.");
+                $"Khách báo chuyển {rental.DepositAmount:N0} đ{from}, nội dung \"{rental.DepositReportReference}\". Kiểm tra sao kê rồi xác nhận đã nhận hoặc báo khách là chưa nhận được.");
             await _context.SaveChangesAsync();
             return Ok(new
             {

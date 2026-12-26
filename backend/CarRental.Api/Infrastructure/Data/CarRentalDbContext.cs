@@ -196,6 +196,7 @@ public class CarRentalDbContext : DbContext
                 // Cọc, phiếu phạt trả xe, hạn xác nhận, khiếu nại và hoàn cọc
                 t.Property(r => r.DepositAmount);
                 t.Property(r => r.DepositDueAt);
+                t.Property(r => r.DepositCashRequestedAt);
                 t.Property(r => r.DepositReportedAt);
                 t.Property(r => r.DepositReportReference);
                 t.Property(r => r.DepositReconcilePending);
