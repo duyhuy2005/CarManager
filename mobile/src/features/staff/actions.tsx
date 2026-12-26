@@ -30,6 +30,8 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
 
   const main: ReactNode[] = [];
   const more: ReactNode[] = [];
+  const licenceNotice = (text: string) => <Notice key="l" tone="warn" title="Giấy phép lái xe của khách chưa duyệt" action={<Button title="Mở hồ sơ để duyệt" kind="secondary" compact onPress={() => router.push({ pathname: '/staff/customer/[id]', params: { id: r.customerId } })} />}>{text}</Notice>;
+  if (r.status === 'PendingConfirmation' && r.customer?.drivingLicenseStatus !== 'Verified') main.push(licenceNotice('Vẫn duyệt đơn được nếu giấy phép không bị từ chối, nhưng nên kiểm tra trước.'));
   if (r.status === 'PendingConfirmation') main.push(<Button key="a" title="Duyệt đơn" onPress={act('approve')} />, <Button key="r" title="Từ chối" kind="danger" onPress={act('reject')} />);
   if (r.status === 'Confirmed') {
     if (!isSigned(r)) main.push(<Notice key="s" tone="info">Chờ khách ký hợp đồng trên ứng dụng hoặc trang web.</Notice>);
@@ -40,7 +42,7 @@ export function StaffActions({ rental: r }: { rental: Rental }) {
   }
   if (r.depositReconcilePending) main.push(<Button key="rc" title="Đối chiếu khoản cọc" onPress={act('reconcile')} />);
   if (r.status === 'Deposited') {
-    if (r.customer?.drivingLicenseStatus !== 'Verified') main.push(<Notice key="l" tone="warn">GPLX của khách chưa duyệt nên chưa giao được xe. Mở hồ sơ khách để duyệt.</Notice>);
+    if (r.customer?.drivingLicenseStatus !== 'Verified') main.push(licenceNotice('Chưa duyệt giấy phép thì chưa giao được xe.'));
     if (due) main.push(<Button key="m" title={`Thu tiền thuê ${money(due)}`} kind={delivery ? 'primary' : 'secondary'} onPress={act('Rent')} />);
     main.push(<Button key="h" title={delivery ? 'Giao xe theo biên bản đã gửi' : 'Lập biên bản giao xe'} kind={delivery && due ? 'secondary' : 'primary'} onPress={() => router.push({ pathname: '/staff/deliver/[id]', params: { id: r.id } })} />);
   }
