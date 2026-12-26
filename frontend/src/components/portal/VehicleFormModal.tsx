@@ -5,7 +5,7 @@ import { ImagePlus } from 'lucide-react';
 import { photoUrl, vehiclesApi } from '../../api';
 import { shrinkImage } from '../../shrinkImage';
 import type { Vehicle, VehiclePhoto, VehiclePhotoGroup } from '../../types';
-import { PHOTO_GROUPS } from '../../vehiclePhotos';
+import { PHOTO_ANGLES, PHOTO_GROUPS } from '../../vehiclePhotos';
 import { physicalStatusLabel } from '../../vehicleStatus';
 
 // Các trạng thái được đổi tay; còn lại do biên bản giao xe, lịch bảo dưỡng hoặc biên bản với chủ xe đặt
@@ -198,6 +198,10 @@ export const VehicleFormModal: React.FC<Props> = ({ open, vehicle, isAdmin, onCl
                     <img src={photoUrl(p.url)} alt={p.note || g.label} className="w-full h-24 object-cover rounded-lg border border-stone-200" />
                     <Input size="small" className="mt-1" maxLength={120} aria-label="Ghi chú ảnh" placeholder={g.key === 'damage' ? 'Vd: xước nhẹ cản sau' : 'Ghi chú'} value={p.note ?? ''}
                       onChange={(e) => changePhotos((l) => l.map((x) => (x.url === p.url ? { ...x, note: e.target.value } : x)))} />
+                    {(g.key === 'exterior' || g.key === 'interior') && (
+                      <Select size="small" mode="multiple" className="w-full mt-1" aria-label="Góc chụp" placeholder="Góc chụp mẫu" options={PHOTO_ANGLES} value={p.angles ?? []}
+                        onChange={(angles) => changePhotos((l) => l.map((x) => (x.url === p.url ? { ...x, angles } : x)))} />
+                    )}
                     <div className="flex items-center justify-between mt-1 text-xs">
                       {p.url === photos[0].url
                         ? <span className="text-stone-600">Ảnh bìa</span>

@@ -31,10 +31,15 @@ export interface User {
 
 export type VehiclePhotoGroup = 'exterior' | 'interior' | 'trunk' | 'damage';
 
+/** Góc chụp khi giao nhận xe */
+export type HandoverSlot = 'front' | 'rear' | 'left' | 'right' | 'dashboard';
+
 export interface VehiclePhoto {
   url: string;
   group: VehiclePhotoGroup;
   note?: string;
+  /** Góc giao nhận mà ảnh này làm mẫu được */
+  angles?: HandoverSlot[] | null;
   /** Chỉ có với ảnh cơ sở tải lên */
   addedAt?: string;
 }

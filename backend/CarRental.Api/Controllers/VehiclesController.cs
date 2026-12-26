@@ -680,9 +680,10 @@ public class VehiclesController : ControllerBase
             var photos = items.Select(p =>
             {
                 var note = string.IsNullOrWhiteSpace(p.Note) ? null : p.Note.Trim();
+                var angles = p.Angles?.Where(PhotoAngles.Contains).Distinct().ToArray();
                 return p.Url.StartsWith("new:")
-                    ? new VehiclePhoto(saved[int.Parse(p.Url[4..])], p.Group, note, now)
-                    : new VehiclePhoto(p.Url, p.Group, note, current.First(c => c.Url == p.Url).AddedAt);
+                    ? new VehiclePhoto(saved[int.Parse(p.Url[4..])], p.Group, note, now, angles)
+                    : new VehiclePhoto(p.Url, p.Group, note, current.First(c => c.Url == p.Url).AddedAt, angles);
             }).ToList();
             var removedUrls = current.Select(c => c.Url).Except(order).ToList();
             vehicle.ThumbnailUrl = photos[0].Url;
@@ -937,13 +938,14 @@ public class VehiclesController : ControllerBase
 
     private const int MaxPhotos = 20;
     private static readonly string[] PhotoGroups = { "exterior", "interior", "trunk", "damage" };
+    private static readonly string[] PhotoAngles = { "front", "rear", "left", "right", "dashboard" };
     private static readonly System.Text.Json.JsonSerializerOptions WebJson = new(System.Text.Json.JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     internal const string PhotoFolder = "vehicle-photos";
     internal const string PhotoUrlPrefix = "/api/vehicles/photos/";
     private static readonly System.Text.Json.JsonSerializerOptions PlainJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Mọi ảnh của xe, ảnh bìa đứng đầu.</summary>
-    private static List<VehiclePhoto> PhotosOf(Vehicle v)
+    internal static List<VehiclePhoto> PhotosOf(Vehicle v)
     {
         var photos = new List<VehiclePhoto>();
         if (!string.IsNullOrWhiteSpace(v.ImageUrlsJson))
@@ -1176,7 +1178,8 @@ public class CreateVehicleDto
 }
 
 /// <param name="Group">exterior, interior, trunk hoặc damage</param>
-public record VehiclePhoto(string Url, string Group, string? Note, DateTime? AddedAt);
+/// <param name="Angles">Góc giao nhận mà ảnh này làm mẫu được: front, rear, left, right, dashboard</param>
+public record VehiclePhoto(string Url, string Group, string? Note, DateTime? AddedAt, string[]? Angles = null);
 
 public class SaveVehiclePhotosRequest
 {

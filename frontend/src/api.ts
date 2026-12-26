@@ -180,11 +180,11 @@ export const vehiclesApi = {
   savePhotos: async (id: number, photos: (VehiclePhoto & { blob?: Blob })[]) => {
     const form = new FormData();
     let added = 0;
-    const list = photos.map(({ url, group, note, blob }) => {
-      if (!blob) return { url, group, note };
+    const list = photos.map(({ url, group, note, angles, blob }) => {
+      if (!blob) return { url, group, note, angles };
       form.append('files', blob, `photo-${added}.jpg`);
       added += 1;
-      return { url: `new:${added - 1}`, group, note };
+      return { url: `new:${added - 1}`, group, note, angles };
     });
     form.append('photos', JSON.stringify(list));
     const res = await api.put<{ success: boolean; message: string; data: VehiclePhoto[] }>(`/vehicles/${id}/photos`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
