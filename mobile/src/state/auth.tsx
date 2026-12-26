@@ -79,7 +79,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await saveToken(session.token);
       setUser(session.user);
     },
-    refresh: async () => setUser(await authApi.me()),
+    refresh: async () => {
+      const next = await authApi.me();
+      // Không đổi gì thì giữ nguyên, tránh vẽ lại cả ứng dụng
+      setUser((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    },
     replaceToken: saveToken,
   }), [user, loading, startError, start, signOut, queryClient]);
 

@@ -135,7 +135,7 @@ export const settingsApi = {
 };
 
 export const notificationsApi = {
-  list: () => api.get<{ unread: number; data: AppNotification[] }>('/notifications', { take: 60 }),
+  list: (take = 60) => api.get<{ unread: number; data: AppNotification[] }>('/notifications', { take }),
   read: (id: number) => api.post(`/notifications/${id}/read`),
   readAll: () => api.post('/notifications/read-all'),
 };

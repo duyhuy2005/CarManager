@@ -33,15 +33,15 @@ export function usePolicy({ live = false } = {}) {
   return { policy: query.data ?? DEFAULT_POLICY, loaded: !!query.data, query };
 }
 
-export const useRentals = (enabled = true) => useQuery({ queryKey: ['rentals'], queryFn: rentalsApi.list, enabled, refetchInterval: 60_000 });
-export const useRental = (id: number) => useQuery({ queryKey: ['rental', id], queryFn: () => rentalsApi.detail(id), refetchInterval: 15_000 });
+export const useRentals = (enabled = true) => useQuery({ queryKey: ['rentals'], queryFn: rentalsApi.list, enabled, refetchInterval: 20_000 });
+export const useRental = (id: number) => useQuery({ queryKey: ['rental', id], queryFn: () => rentalsApi.detail(id), refetchInterval: 5_000 });
 export const useContract = (id: number) => useQuery({ queryKey: ['contract', id], queryFn: () => rentalsApi.contract(id) });
 export const useRentalFees = (id: number) => useQuery({ queryKey: ['fees', id], queryFn: () => rentalsApi.fees(id) });
 export const useFollowUps = (id: number) => useQuery({ queryKey: ['follow-ups', id], queryFn: () => rentalsApi.followUps(id) });
 
 export function useNotifications() {
   const { user } = useAuth();
-  return useQuery({ queryKey: ['notifications'], queryFn: notificationsApi.list, enabled: !!user, refetchInterval: 60_000 });
+  return useQuery({ queryKey: ['notifications'], queryFn: () => notificationsApi.list(), enabled: !!user, refetchInterval: 60_000 });
 }
 
 export const useMaintenance = () => useQuery({ queryKey: ['maintenance'], queryFn: vehiclesApi.maintenance, refetchInterval: 120_000 });

@@ -9,6 +9,7 @@ import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/state/auth';
+import { useCustomerSync } from '@/state/customerSync';
 import { queryClient } from '@/state/queries';
 import { AccentContext, Button, color, CUSTOMER_ACCENT, Empty, FeedbackHost, font, Screen, STAFF_ACCENT } from '@/ui';
 import { ServerForm } from '@/features/ServerForm';
@@ -40,6 +41,7 @@ export default function RootLayout() {
 
 function Root() {
   const { user, loading, startError, start, signOut, isStaff, isCustomer } = useAuth();
+  useCustomerSync();
   useEffect(() => { if (!loading) void SplashScreen.hideAsync(); }, [loading]);
   const accent = isStaff ? STAFF_ACCENT : CUSTOMER_ACCENT;
 
