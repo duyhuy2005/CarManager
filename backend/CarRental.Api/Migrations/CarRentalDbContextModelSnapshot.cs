@@ -1685,6 +1685,12 @@ namespace CarRental.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateTime?>("RentReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("RentReportedCash")
+                        .HasColumnType("bit");
+
                     b.Property<int>("RentalDays")
                         .HasColumnType("int");
 
@@ -1816,6 +1822,10 @@ namespace CarRental.Api.Migrations
                             t.Property("IsDepositRefunded");
 
                             t.Property("OverdueEscalatedAt");
+
+                            t.Property("RentReportedAt");
+
+                            t.Property("RentReportedCash");
 
                             t.Property("ReturnNotifiedAt");
 

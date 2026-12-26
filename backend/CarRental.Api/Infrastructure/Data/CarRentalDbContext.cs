@@ -199,6 +199,8 @@ public class CarRentalDbContext : DbContext
                 t.Property(r => r.DepositCashRequestedAt);
                 t.Property(r => r.DepositReportedAt);
                 t.Property(r => r.DepositReportReference);
+                t.Property(r => r.RentReportedAt);
+                t.Property(r => r.RentReportedCash);
                 t.Property(r => r.DepositReconcilePending);
                 t.Property(r => r.CancelFeeRate);
                 t.Property(r => r.TotalPenaltyAmount);

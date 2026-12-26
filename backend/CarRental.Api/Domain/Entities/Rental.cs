@@ -159,6 +159,12 @@ public class Rental
     [MaxLength(300)]
     public string? DepositProofPath { get; set; }
 
+    /// <summary>Khách báo đã trả tiền thuê, chờ nhân viên xác nhận. Tiền chỉ vào sổ khi nhân viên ghi nhận</summary>
+    public DateTime? RentReportedAt { get; set; }
+
+    /// <summary>Khách báo trả tiền thuê bằng tiền mặt (true) hay chuyển khoản (false)</summary>
+    public bool RentReportedCash { get; set; } = false;
+
     /// <summary>Đơn đóng khi khách đã báo chuyển cọc nhưng nhân viên chưa đối chiếu sao kê: phải kiểm tra và hoàn tiền nếu đã nhận</summary>
     public bool DepositReconcilePending { get; set; } = false;
 

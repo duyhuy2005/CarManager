@@ -310,6 +310,8 @@ public class RentalsController : ControllerBase
                 r.DepositAmount,
                 r.DepositDueAt,
                 r.DepositCashRequestedAt,
+                r.RentReportedAt,
+                r.RentReportedCash,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -536,6 +538,8 @@ public class RentalsController : ControllerBase
                 r.DepositAmount,
                 r.DepositDueAt,
                 r.DepositCashRequestedAt,
+                r.RentReportedAt,
+                r.RentReportedCash,
                 r.DepositReportedAt,
                 r.DepositReportReference,
                 HasDepositProof = r.DepositProofPath != null,
@@ -2557,6 +2561,7 @@ public class RentalsController : ControllerBase
             RecordedByStaffId = staffId,
             TransactionTime = DateTime.UtcNow
         };
+        rental.RentReportedAt = null;
         rental.Transactions.Add(tx);
         _context.FinancialTransactions.Add(tx);
     }
@@ -2626,6 +2631,52 @@ public class RentalsController : ControllerBase
         }
 
         rental.IsDepositRefunded = true;
+    }
+
+    public class ReportRentDto
+    {
+        public bool Cash { get; set; }
+    }
+
+    /// <summary>Khách báo đã trả tiền thuê: báo nhân viên xác nhận, không tạo giao dịch và chưa mở bước nhận xe</summary>
+    [HttpPost("{id}/rent-report")]
+    [Authorize(Roles = "Customer")]
+    public async Task<IActionResult> ReportRent(int id, [FromBody] ReportRentDto dto)
+    {
+        var rental = await _context.Rentals.Include(r => r.Transactions).FirstOrDefaultAsync(r => r.Id == id);
+        if (rental == null || rental.CustomerId != CurrentUserIdOrZero()) return NotFound(new { success = false, message = "Không tìm thấy đơn thuê." });
+        var due = RentOutstanding(rental);
+        if (rental.Status is not (RentalStatus.Deposited or RentalStatus.InProgress) || due <= 0)
+            return BadRequest(new { success = false, message = "Đơn này không có tiền thuê đang chờ trả." });
+        if (rental.RentReportedAt == null)
+        {
+            rental.RentReportedAt = DateTime.UtcNow;
+            rental.RentReportedCash = dto.Cash;
+            Audit("REPORT_RENT", rental, new { Amount = due, dto.Cash });
+            await Notifier.AddStaffAsync(_context, rental, "RENT_REPORTED", "Khách báo đã trả tiền thuê",
+                $"Khách báo đã trả {due:N0} đ tiền thuê bằng {(dto.Cash ? "tiền mặt" : "chuyển khoản")}. Kiểm tra rồi xác nhận đã nhận hoặc báo khách là chưa nhận được.");
+            await _context.SaveChangesAsync();
+        }
+        return Ok(new { success = true, message = "Đã báo cơ sở. Nhân viên xác nhận xong bạn đi tiếp được ngay." });
+    }
+
+    /// <summary>Nhân viên chưa nhận được tiền thuê khách báo: gỡ báo, cho khách biết lý do để báo lại</summary>
+    [HttpPost("{id}/reject-rent-report")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> RejectRentReport(int id, [FromBody] RejectDepositReportDto dto)
+    {
+        var reason = dto.Reason?.Trim();
+        if (reason == null || reason.Length < 10 || reason.Length > 300)
+            return BadRequest(new { success = false, message = "Ghi lý do (10 đến 300 ký tự)." });
+        var rental = await _context.Rentals.Include(r => r.Transactions).FirstOrDefaultAsync(r => r.Id == id);
+        if (rental == null) return NotFound(new { success = false, message = "Không tìm thấy đơn thuê." });
+        if (rental.RentReportedAt == null) return BadRequest(new { success = false, message = "Đơn này không có báo trả tiền thuê đang chờ." });
+        Audit("REJECT_RENT_REPORT", rental, new { rental.RentReportedAt, rental.RentReportedCash, Reason = reason });
+        rental.RentReportedAt = null;
+        Notifier.Add(_context, rental, "RENT_REPORT_REJECTED", "Cơ sở chưa nhận được tiền thuê",
+            $"Cơ sở chưa nhận được {RentOutstanding(rental):N0} đ tiền thuê: {reason} Kiểm tra lại rồi báo lại trong chuyến xe.");
+        await _context.SaveChangesAsync();
+        return Ok(new { success = true, message = "Đã báo khách là chưa nhận được tiền thuê." });
     }
 
     /// <summary>
@@ -2709,6 +2760,11 @@ public class RentalsController : ControllerBase
         // Ghi lại đơn để đối chiếu dấu phiên bản: hai người cùng bấm thu một khoản thì người sau bị từ chối, không ghi sổ hai lần
         _context.Entry(rental).Property(r => r.CreatedAt).IsModified = true;
         if (type == TransactionType.DepositRefund) rental.IsDepositRefunded = true;
+        if (type == TransactionType.RentalPayment)
+        {
+            rental.RentReportedAt = null;
+            Notifier.Add(_context, rental, "RENT_RECEIVED", "Đã nhận tiền thuê", $"Cơ sở đã nhận {tx.Amount:N0} đ tiền thuê.{(rental.Status == RentalStatus.Deposited ? " Kiểm tra xe rồi xác nhận nhận xe trong chuyến của bạn." : "")}");
+        }
         if (type == TransactionType.DepositRefund)
             Notifier.Add(_context, rental, "DEPOSIT_REFUNDED", "Cơ sở đã hoàn cọc", $"Cơ sở đã chuyển trả {tx.Amount:N0} đ tiền cọc, mã giao dịch {tx.ReferenceCode}. Kiểm tra tài khoản của bạn; chưa thấy tiền thì liên hệ cơ sở.");
         Audit("RECORD_MONEY_" + request.Kind.ToUpperInvariant(), rental, new { tx.Amount, tx.TransactionCode, tx.ReferenceCode, Method = tx.PaymentMethod.ToString() });
