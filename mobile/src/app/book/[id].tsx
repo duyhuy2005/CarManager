@@ -7,6 +7,7 @@ import { LICENCE_STATUS, vehicleName } from '@/lib/rental';
 import { checkText } from '@/lib/validate';
 import { useAuth } from '@/state/auth';
 import { useAction, useBlocked, useVehicle } from '@/state/queries';
+import { useTripSearch } from '@/state/search';
 import { Button, Card, CheckRow, Choice, defaultRange, Divider, Field, FormError, Notice, QueryView, RangeSheet, rangeProblem, Row, Screen, Section, Txt, type Range } from '@/ui';
 
 export default function BookScreen() {
@@ -17,10 +18,11 @@ export default function BookScreen() {
   const vehicle = useVehicle(id);
   const blocked = useBlocked(id);
   const { busy, error, setError, run } = useAction();
+  const chosen = useTripSearch();
   const [range, setRange] = useState<Range>(() => (params.start && params.end ? { start: vn(params.start), end: vn(params.end) } : defaultRange()));
   const [picking, setPicking] = useState(false);
-  const [deliver, setDeliver] = useState<'SelfPickup' | 'DoorDelivery'>('SelfPickup');
-  const [area, setArea] = useState<string | null>(null);
+  const [deliver, setDeliver] = useState<'SelfPickup' | 'DoorDelivery'>(chosen.area ? 'DoorDelivery' : 'SelfPickup');
+  const [area, setArea] = useState<string | null>(chosen.area);
   const [address, setAddress] = useState('');
   const [insurance, setInsurance] = useState(false);
   const [childSeat, setChildSeat] = useState(false);
@@ -65,7 +67,7 @@ export default function BookScreen() {
               </Card>
             </Section>
             <Section title="Nhận xe ở đâu">
-              <Choice options={[{ value: 'SelfPickup', label: 'Tại cơ sở' }, { value: 'DoorDelivery', label: 'Giao tận nơi' }]} value={deliver} onChange={setDeliver} />
+              <Choice options={[{ value: 'SelfPickup', label: 'Tự đến cơ sở, miễn phí' }, { value: 'DoorDelivery', label: 'Giao tận nơi' }]} value={deliver} onChange={setDeliver} />
               {door ? (
                 <>
                   <Choice label="Khu vực" options={DELIVERY_AREAS.map((a) => ({ value: a.name, label: `${a.name}, ${money(deliveryFee(a.km))}` }))} value={area} onChange={setArea} />
@@ -92,7 +94,7 @@ export default function BookScreen() {
                 <Divider />
                 <Row label="Tiền thuê, trả khi nhận xe" value={money(q.total)} strong />
                 <Row label="Tiền cọc, chuyển sau khi ký hợp đồng" value={money(q.deposit)} />
-                <Txt v="small">Cọc được hoàn sau khi trả xe, trừ phụ phí nếu có.</Txt>
+                <Txt v="small">Cọc được hoàn sau khi trả xe, trừ phụ phí nếu có. Cơ sở xác nhận đơn và số tiền cuối cùng trước khi bạn nhận xe.</Txt>
               </Card>
             </Section>
             {licence !== 'Verified' ? (

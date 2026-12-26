@@ -35,6 +35,8 @@ export const number = (n: number) => {
   const rounded = Math.round(n);
   return (rounded < 0 ? '-' : '') + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
+/** "5 triệu", "7,5 triệu" */
+export const million = (n: number) => `${String(Math.round(n / 100_000) / 10).replace('.', ',')} triệu`;
 export const money = (n?: number) => `${number(n ?? 0)} đ`;
 
 /** "3 ngày", "5 giờ" kể từ mốc đã qua */

@@ -21,6 +21,16 @@ export const DELIVERY_AREAS = [
   { km: 16, name: 'Văn Giang', note: 'Ocean Park 2 và 3, khoảng 16 km' },
   { km: 19, name: 'Gia Lâm', note: 'Ocean Park 1, khoảng 19 km' },
 ];
+/** Giá thuê, cọc của cả đội xe để viết bảng giá; null khi chưa có xe */
+export function fleetFacts(vehicles: Vehicle[] = []) {
+  if (!vehicles.length) return null;
+  const range = (read: (v: Vehicle) => number) => { const all = vehicles.map(read); return { min: Math.min(...all), max: Math.max(...all) }; };
+  return {
+    count: vehicles.length, rate: range((v) => v.dailyRate), deposit: range((v) => v.requiredDeposit), seats: range((v) => v.seats), year: range((v) => v.year),
+    company: vehicles.filter((v) => v.ownershipType === 'Company').length, partner: vehicles.filter((v) => v.ownershipType === 'Partner').length,
+  };
+}
+
 export const deliveryFee = (km: number) => (km > 0 ? Math.max(50_000, Math.ceil(km) * 25_000) : 0);
 
 const HOUR = 3_600_000;

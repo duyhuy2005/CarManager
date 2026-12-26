@@ -1,106 +1,168 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Bell, CalendarDays, CloudOff, SearchX, SlidersHorizontal } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Bell } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { errorText, type Vehicle } from '@/api';
+import Svg, { Circle } from 'react-native-svg';
+import { CONTACT_EMAIL, FACILITY_NAME, HOME_PHOTOS, OPEN_HOURS, SHORT_ADDRESS } from '@/features/facility';
+import { openDirections } from '@/features/openDirections';
+import { TimeField } from '@/features/tripSearch';
 import { useFavoriteToggle } from '@/features/useFavoriteToggle';
-import { VehicleCard } from '@/features/VehicleCard';
-import { matches, toApi } from '@/lib/format';
-import { gearbox } from '@/lib/rental';
+import { VehicleCard, VehicleGrid } from '@/features/VehicleCard';
+import { errorText } from '@/api';
+import { million, money, toApi } from '@/lib/format';
+import { fleetFacts } from '@/lib/pricing';
 import { useAuth } from '@/state/auth';
-import { useNotifications, useVehicles } from '@/state/queries';
-import { Button, Choice, color, CONTENT_WIDTH, defaultRange, Empty, Field, FilterBar, IconButton, Loading, Notice, radius, RangeSheet, rangeProblem, Sheet, TAP, Txt, useAccent } from '@/ui';
+import { useNotifications, usePolicy, useVehicles } from '@/state/queries';
+import { useTripSearch } from '@/state/search';
+import { Button, color, CONTENT_WIDTH, Empty, font, IconButton, Loading, Txt, useAccent } from '@/ui';
 
-const SEATS = [{ value: 'all', label: 'Tất cả' }, { value: '5', label: '4 đến 5 chỗ' }, { value: '7', label: '7 chỗ' }, { value: '16', label: 'Từ 8 chỗ' }] as const;
-type Seats = (typeof SEATS)[number]['value'];
-const seatMatch = (v: Vehicle, s: Seats) => s === 'all' || (s === '5' ? v.seats <= 5 : s === '7' ? v.seats > 5 && v.seats <= 7 : v.seats > 7);
-
-const NO_FILTER = { transmission: 'all', fuel: 'all', price: 0, sort: 'default' };
-const PRICES = [{ value: 0, label: 'Mọi mức giá' }, { value: 700_000, label: 'Dưới 700.000 đ' }, { value: 1_000_000, label: 'Dưới 1.000.000 đ' }, { value: 1_500_000, label: 'Dưới 1.500.000 đ' }];
-
-export default function FindScreen() {
+/** Trang chủ của khách, cùng thứ tự nội dung với trang chủ trên web */
+export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const accent = useAccent();
   const { user } = useAuth();
-  const [chosen, setRange] = useState(defaultRange);
-  // Ứng dụng mở qua đêm thì giờ đã chọn có thể trôi qua
-  const range = rangeProblem(chosen) ? defaultRange() : chosen;
-  const [pickTime, setPickTime] = useState(false);
-  const [seats, setSeats] = useState<Seats>('all');
-  const [filter, setFilter] = useState(NO_FILTER);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const start = toApi(range.start);
-  const end = toApi(range.end);
-  const vehicles = useVehicles({ startDate: start, endDate: end });
+  const { policy } = usePolicy();
+  const { range } = useTripSearch();
+  const period = { start: toApi(range.start), end: toApi(range.end) };
+  const vehicles = useVehicles({ startDate: period.start, endDate: period.end });
   const favorites = useFavoriteToggle();
   const unread = useNotifications().data?.unread;
+  const [refreshing, setRefreshing] = useState(false);
 
-  const list = useMemo(() => {
-    const rows = (vehicles.data ?? []).filter((v) => seatMatch(v, seats)
-      && (filter.transmission === 'all' || gearbox(v) === filter.transmission)
-      && (filter.fuel === 'all' || v.fuelType === filter.fuel)
-      && (!filter.price || v.dailyRate <= filter.price)
-      && matches(search, v.make, v.model, `${v.make} ${v.model}`));
-    // Xe rảnh đứng trước, trong mỗi nhóm theo cách sắp xếp đã chọn
-    const order = filter.sort === 'low' ? (a: Vehicle, b: Vehicle) => a.dailyRate - b.dailyRate : filter.sort === 'high' ? (a: Vehicle, b: Vehicle) => b.dailyRate - a.dailyRate : () => 0;
-    return rows.sort((a, b) => Number(a.isAvailableForPeriod === false) - Number(b.isAvailableForPeriod === false) || order(a, b));
-  }, [vehicles.data, seats, filter, search]);
-  const free = list.filter((v) => v.isAvailableForPeriod !== false).length;
-  const active = Object.keys(NO_FILTER).filter((k) => filter[k as keyof typeof NO_FILTER] !== NO_FILTER[k as keyof typeof NO_FILTER]).length;
-  const values = (read: (v: Vehicle) => string) => [{ value: 'all', label: 'Tất cả' }, ...[...new Set((vehicles.data ?? []).map(read))].sort().map((v) => ({ value: v, label: v }))];
-
-  const header = (
-    <View style={{ gap: 16 }}>
-      <View style={s.top}>
-        <View style={{ flex: 1 }}>
-          <Txt v="title" accessibilityRole="header">Thuê xe tự lái</Txt>
-          <Txt v="small">CarRental Mỹ Hào, Hưng Yên</Txt>
-        </View>
-        {user ? <IconButton icon={Bell} label="Thông báo" badge={unread} onPress={() => router.push('/notifications')} /> : null}
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đổi thời gian thuê" onPress={() => setPickTime(true)} style={({ pressed }) => [s.time, pressed && { opacity: 0.8 }]}>
-        <CalendarDays size={22} color={accent.main} strokeWidth={1.75} />
-        <View style={{ flex: 1 }}><Txt v="small">Nhận xe</Txt><Txt v="label" tabular>{range.start.format('HH:mm, DD/MM')}</Txt></View>
-        <View style={{ flex: 1 }}><Txt v="small">Trả xe</Txt><Txt v="label" tabular>{range.end.format('HH:mm, DD/MM')}</Txt></View>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
-        <View style={{ flex: 1 }}><Field label="Tìm theo tên xe" placeholder="Vios, CX-5, Xpander" value={search} onChangeText={setSearch} returnKeyType="search" autoCorrect={false} /></View>
-        <Button title={active ? `Lọc (${active})` : 'Lọc'} icon={SlidersHorizontal} kind="secondary" onPress={() => setFilterOpen(true)} />
-      </View>
-      <FilterBar options={SEATS} value={seats} onChange={setSeats} />
-      {vehicles.isError && vehicles.data ? <Notice tone="warn">Chưa cập nhật được lịch xe. Kéo xuống để thử lại.</Notice> : null}
-      {vehicles.data ? <Txt v="small" accessibilityLiveRegion="polite">{free} xe rảnh trong thời gian bạn chọn</Txt> : null}
-    </View>
-  );
+  const all = vehicles.data ?? [];
+  const facts = fleetFacts(all);
+  const featured = [...all.filter((v) => v.isAvailableForPeriod !== false), ...all.filter((v) => v.isAvailableForPeriod === false)].slice(0, 4);
+  const findCars = () => router.navigate('/search');
+  const refresh = async () => { setRefreshing(true); try { await vehicles.refetch(); } finally { setRefreshing(false); } };
 
   return (
-    <>
-      <FlatList
-        style={{ backgroundColor: color.bg }} data={list} keyExtractor={(v) => String(v.id)} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[s.list, { paddingTop: insets.top + 16 }]} ListHeaderComponent={header}
-        renderItem={({ item }) => <VehicleCard vehicle={item} favorite={favorites.has(item.id)} onFavorite={favorites.toggle} range={{ start, end }} />}
-        ListEmptyComponent={vehicles.isPending ? <Loading label="Đang tải danh sách xe" />
-          : vehicles.isError ? <Empty icon={CloudOff} title="Chưa tải được danh sách xe" body={errorText(vehicles.error)} action={<Button title="Thử lại" kind="secondary" onPress={() => vehicles.refetch()} />} />
-          : <Empty icon={SearchX} title="Không có xe phù hợp" body="Bỏ bớt bộ lọc hoặc đổi thời gian thuê." action={<Button title="Bỏ bộ lọc" kind="secondary" onPress={() => { setFilter(NO_FILTER); setSeats('all'); setSearch(''); }} />} />}
-        refreshControl={<RefreshControl refreshing={vehicles.isRefetching && !vehicles.isPlaceholderData} onRefresh={() => void vehicles.refetch()} tintColor={accent.main} colors={[accent.main]} />}
-      />
-      <RangeSheet visible={pickTime} value={range} onClose={() => setPickTime(false)} onApply={setRange} />
-      <Sheet visible={filterOpen} title="Lọc xe" onClose={() => setFilterOpen(false)} footer={<Button title={`Xem ${list.length} xe`} onPress={() => setFilterOpen(false)} />}>
-        {values(gearbox).length > 2 ? <Choice label="Hộp số" options={values(gearbox)} value={filter.transmission} onChange={(transmission) => setFilter({ ...filter, transmission })} /> : null}
-        <Choice label="Nhiên liệu" options={values((v) => v.fuelType)} value={filter.fuel} onChange={(fuel) => setFilter({ ...filter, fuel })} />
-        <Choice label="Giá mỗi ngày" options={PRICES} value={filter.price} onChange={(price) => setFilter({ ...filter, price })} />
-        <Choice label="Sắp xếp" options={[{ value: 'default', label: 'Mặc định' }, { value: 'low', label: 'Giá thấp trước' }, { value: 'high', label: 'Giá cao trước' }]} value={filter.sort} onChange={(sort) => setFilter({ ...filter, sort })} />
-        <Button title="Bỏ bộ lọc" kind="quiet" onPress={() => setFilter(NO_FILTER)} />
-      </Sheet>
-    </>
+    <View style={{ flex: 1, backgroundColor: color.white }}>
+      <View style={[s.bar, { paddingTop: insets.top + 6 }]}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          {[[12, 6.6], [17.4, 12], [12, 17.4], [6.6, 12]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={5} fill={color.ink} />)}
+          <Circle cx={12} cy={12} r={4} fill={color.white} />
+        </Svg>
+        <Txt v="name" style={{ flex: 1 }}>{FACILITY_NAME}</Txt>
+        {user ? <IconButton icon={Bell} label="Thông báo" badge={unread} onPress={() => router.push('/notifications')} /> : <Button title="Đăng nhập" kind="quiet" compact onPress={() => router.push('/login')} />}
+      </View>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={accent.main} colors={[accent.main]} />}>
+        <Band>
+          <Image source={HOME_PHOTOS.hero} contentFit="cover" transition={200} style={[s.photo, { aspectRatio: 1.15 }]} />
+          <Txt style={s.h1} accessibilityRole="header">Thuê ô tô tự lái ở Mỹ Hào, Hưng Yên</Txt>
+          <Txt style={s.lead}>{facts ? `${facts.count} xe ${facts.seats.min} đến ${facts.seats.max} chỗ` : 'Xe 5 và 7 chỗ'}, giao tận nơi trong bán kính 20 km. Mở cửa 07:00 đến 21:00 mỗi ngày.</Txt>
+          <TimeField />
+          <Button title="Tìm xe trống" onPress={findCars} />
+        </Band>
+
+        <Band title="Nhận xe tại cơ sở Mỹ Hào" sub="Hoặc chọn giao xe tận nhà, cơ quan, nhà ga trong bán kính 20 km">
+          <View style={{ backgroundColor: accent.soft, padding: 20, gap: 14 }}>
+            <Txt v="heading">{policy.facilityAddress || SHORT_ADDRESS}</Txt>
+            <Button title="Xem đường đi" kind="secondary" compact onPress={() => openDirections(policy.facilityAddress)} style={{ alignSelf: 'flex-start' }} />
+            <View>
+              <Line name="Mở cửa mỗi ngày" value={OPEN_HOURS} />
+              <Line name="Giao xe tận nơi" value="25.000 đ/km" />
+              <Line name="Giấy tờ khi nhận xe" value="CCCD gắn chip và GPLX" />
+              {policy.hotline ? <Line name="Điện thoại" value={policy.hotline} /> : null}
+            </View>
+          </View>
+          <Image source={HOME_PHOTOS.visit} contentFit="cover" transition={200} style={[s.photo, { aspectRatio: 4 / 3 }]} />
+        </Band>
+
+        <Band title="Xe còn trống cho lịch của bạn" sub={`Từ ${range.start.format('HH:mm DD/MM')} đến ${range.end.format('HH:mm DD/MM')}`} link={facts ? `Xem cả ${facts.count} xe` : undefined} onLink={findCars}>
+          {featured.length ? (
+            <VehicleGrid>{featured.map((v) => <VehicleCard key={v.id} vehicle={v} favorite={favorites.has(v.id)} onFavorite={favorites.toggle} range={period} />)}</VehicleGrid>
+          ) : vehicles.isPending ? <Loading label="Đang tải danh sách xe" />
+            : <Empty title="Chưa tải được danh sách xe" body={vehicles.isError ? errorText(vehicles.error) : undefined} action={<Button title="Tải lại danh sách xe" kind="secondary" onPress={() => vehicles.refetch()} />} />}
+        </Band>
+
+        <Band tint title="Bảng giá và tiền cọc" sub="Giá tính theo giờ nhận xe, chưa gồm phí giao xe" link="So sánh giá từng xe" onLink={findCars}>
+          <View>
+            <Line name="Tự lái theo ngày" value={facts ? `từ ${money(facts.rate.min)}` : '—'} desc="Nhận tại cơ sở" />
+            <Line name="Tiền cọc" value={facts ? `${million(facts.deposit.min)} – ${million(facts.deposit.max)}` : '—'} desc="Hoàn lại sau khi trả xe, trừ phụ phí nếu có" />
+            <Line name="Giao xe tận nơi" value="25.000 đ/km" desc="Trong bán kính 20 km, tối thiểu 50.000 đ" />
+            <Line name="Vượt quãng đường" value={`${money(policy.excessKmRate)}/km`} desc={`Khi đi quá ${policy.kmLimitPerDay} km cho mỗi ngày thuê`} />
+            <Line name="Huỷ đơn" value="hoàn 100% cọc" desc="Khi huỷ trước giờ nhận xe từ 72 giờ; từ 24 đến dưới 72 giờ hoàn 50%" />
+          </View>
+          <Image source={HOME_PHOTOS.prices} contentFit="cover" transition={200} style={[s.photo, { aspectRatio: 4 / 3 }]} />
+        </Band>
+
+        <Band title="Mỗi xe được rửa và kiểm tra trước khi giao">
+          <Txt style={s.lead}>Nhân viên chụp xe ở 5 góc, ghi số km và mức nhiên liệu vào biên bản bàn giao. Khi trả xe, hai bên đối chiếu cùng biên bản đó rồi hoàn cọc.</Txt>
+          <View style={s.facts}>
+            <Fact name="Xe của cơ sở" value={facts ? `${facts.company} xe` : '—'} />
+            <Fact name="Xe ký gửi từ chủ xe" value={facts ? `${facts.partner} xe` : '—'} />
+            <Fact name="Đời xe" value={facts ? `${facts.year.min} – ${facts.year.max}` : '—'} />
+            <Fact name="Chủ xe nhận về" value="70% – 85% doanh thu" />
+          </View>
+          <Button title="Đăng ký ký gửi xe" kind="secondary" onPress={() => router.push('/partner')} />
+          <Image source={HOME_PHOTOS.story} contentFit="cover" transition={200} style={[s.photo, { aspectRatio: 4 / 3 }]} />
+        </Band>
+
+        <View style={{ backgroundColor: accent.dark }}>
+          <View style={[s.band, { gap: 20 }]}>
+            <Txt style={[s.h2, s.light]} accessibilityRole="header">Chọn giờ nhận xe, cơ sở giữ xe cho bạn</Txt>
+            <Txt style={s.pale}>Nhân viên xác nhận đơn trong giờ mở cửa, 07:00 đến 21:00</Txt>
+            <Button title="Tìm xe trống" onPress={findCars} style={{ borderColor: '#5f8d73' }} />
+            <View style={{ gap: 4, marginTop: 12 }}>
+              <FooterLink title={policy.facilityAddress || SHORT_ADDRESS} onPress={() => openDirections(policy.facilityAddress)} />
+              <FooterLink title={CONTACT_EMAIL} onPress={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`)} />
+              <FooterLink title="Ký gửi xe" onPress={() => router.push('/partner')} />
+              <FooterLink title="Điều khoản và dữ liệu cá nhân" onPress={() => router.push('/account/privacy')} />
+            </View>
+            <Txt v="small" style={s.pale}>{FACILITY_NAME} · Đồ án tốt nghiệp, dữ liệu mô phỏng. Ảnh minh hoạ: Unsplash.</Txt>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
+function Band({ title, sub, link, onLink, tint, children }: { title?: string; sub?: string; link?: string; onLink?: () => void; tint?: boolean; children: ReactNode }) {
+  const accent = useAccent();
+  return (
+    <View style={tint && { backgroundColor: accent.soft }}>
+      <View style={[s.band, !title && { paddingTop: 12 }]}>
+        {title ? (
+          <View style={{ gap: 6 }}>
+            <Txt style={s.h2} accessibilityRole="header">{title}</Txt>
+            {sub ? <Txt>{sub}</Txt> : null}
+            {link ? <Pressable accessibilityRole="link" onPress={onLink} hitSlop={6} style={s.link}><Txt v="label" style={s.linkText}>{link} →</Txt></Pressable> : null}
+          </View>
+        ) : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const Line = ({ name, value, desc }: { name: string; value: string; desc?: string }) => (
+  <View style={s.line}>
+    <View style={{ flexDirection: 'row', gap: 16 }}>
+      <Txt v="label" style={{ flex: 1, fontSize: 15 }}>{name}</Txt>
+      <Txt tabular style={{ color: color.ink, flexShrink: 1, textAlign: 'right' }}>{value}</Txt>
+    </View>
+    {desc ? <Txt v="small" style={{ fontSize: 14 }}>{desc}</Txt> : null}
+  </View>
+);
+const Fact = ({ name, value }: { name: string; value: string }) => <View style={{ width: '47%' }}><Txt v="small">{name}</Txt><Txt v="name" tabular>{value}</Txt></View>;
+const FooterLink = ({ title, onPress }: { title: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Txt style={s.light}>{title}</Txt></Pressable>
+);
+
 const s = StyleSheet.create({
-  list: { width: '100%', maxWidth: CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 24, gap: 16, flexGrow: 1 },
-  top: { flexDirection: 'row', alignItems: 'center' },
-  time: { minHeight: TAP + 20, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: color.surface, borderRadius: radius.card, borderWidth: 1, borderColor: color.lineStrong },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16, paddingRight: 8, paddingBottom: 6, minHeight: 56, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line },
+  band: { width: '100%', maxWidth: CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 36, gap: 16 },
+  photo: { width: '100%', backgroundColor: color.sunken },
+  h1: { fontFamily: font.regular, fontSize: 31, lineHeight: 38, letterSpacing: -0.7, color: color.ink, marginTop: 4 },
+  h2: { fontFamily: font.regular, fontSize: 26, lineHeight: 33, letterSpacing: -0.5, color: color.ink },
+  lead: { fontSize: 17, lineHeight: 26 },
+  link: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
+  linkText: { fontSize: 15, textDecorationLine: 'underline' },
+  line: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.lineStrong, gap: 2 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
+  light: { color: color.white },
+  pale: { color: '#b9d3c3' },
 });
