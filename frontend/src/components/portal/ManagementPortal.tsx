@@ -2665,7 +2665,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                       <div className="text-stone-700">
                         {selectedRental.depositReportedAt
                           ? <>Khách báo đã chuyển khoản lúc {dayjs(selectedRental.depositReportedAt).format('HH:mm DD/MM/YYYY')}, nội dung <span className="font-mono">{selectedRental.depositReportReference}</span>. Đối chiếu sao kê trước khi xác nhận.</>
-                          : <>Khách chưa báo chuyển khoản{selectedRental.depositDueAt ? <>, hạn đặt cọc <strong>{dayjs(selectedRental.depositDueAt).format('HH:mm DD/MM/YYYY')}</strong></> : null}. Nếu khách nộp cọc tại quầy, ghi nhận tiền mặt.</>}
+                          : <>{selectedRental.depositCashRequestedAt ? 'Khách đã chọn đóng cọc tiền mặt tại cơ sở' : 'Khách chưa báo chuyển khoản'}{selectedRental.depositDueAt ? <>, hạn đặt cọc <strong>{dayjs(selectedRental.depositDueAt).format('HH:mm DD/MM/YYYY')}</strong></> : null}. Nếu khách nộp cọc tại quầy, ghi nhận tiền mặt.</>}
                       </div>
                       {selectedRental.hasDepositProof && <DepositProofImage rentalId={selectedRental.id} />}
                       {selectedRental.depositReportedAt && (
@@ -2680,10 +2680,10 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                           className="bg-brand-600 hover:bg-brand-700 font-medium"
                           onClick={() => handleConfirmDeposit(selectedRental, selectedRental.depositReportedAt ? 2 : 1)}
                         >
-                          {selectedRental.depositReportedAt ? 'Xác nhận đã nhận chuyển khoản cọc' : 'Ghi nhận cọc tiền mặt'} · {selectedRental.depositAmount?.toLocaleString('vi-VN')} đ
+                          {selectedRental.depositReportedAt ? 'Đã nhận được tiền cọc' : 'Ghi nhận cọc tiền mặt'} · {selectedRental.depositAmount?.toLocaleString('vi-VN')} đ
                         </Button>
                         {selectedRental.depositReportedAt && (
-                          <Button danger onClick={() => handleRejectDepositReport(selectedRental)}>Không thấy tiền trên sao kê</Button>
+                          <Button danger onClick={() => handleRejectDepositReport(selectedRental)}>Chưa nhận được tiền</Button>
                         )}
                       </div>
                     </div>

@@ -7,7 +7,7 @@ import { rentalsApi, vehiclesApi } from '../../api';
 import type { Vehicle } from '../../types';
 import { photosOf } from '../../vehiclePhotos';
 import { VehiclePhotoViewer } from '../shared/VehiclePhotoViewer';
-import { Tag, Button, Empty, Modal, Spin, Image, Input } from 'antd';
+import { Tag, Button, Empty, Modal, Spin, Image, Input, Segmented } from 'antd';
 import { message, modal } from '../../antdStatic';
 import {
   Clock,
@@ -57,6 +57,10 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
   const [legalContractOpen, setLegalContractOpen] = useState<boolean>(false);
   const [contractTargetRental, setContractTargetRental] = useState<Rental | null>(null);
   const [depositing, setDepositing] = useState<boolean>(false);
+  // Cách đặt cọc khách chọn cho từng đơn; chưa chọn thì theo việc đã báo, mặc định là chuyển khoản
+  const [depositPick, setDepositPick] = useState<{ id: number; method: 'bank' | 'cash' } | null>(null);
+  const depositMethod = depositPick && depositPick.id === selectedRental?.id ? depositPick.method
+    : selectedRental?.depositCashRequestedAt ? 'cash' : 'bank';
   const [handoverActionLoading, setHandoverActionLoading] = useState<boolean>(false);
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
@@ -320,6 +324,27 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
     }
   };
 
+  /** Khách chọn đóng cọc tiền mặt: chỉ báo cơ sở, tiền ghi khi nhân viên nhận đủ */
+  const handleCashDeposit = (rental: Rental) => {
+    modal.confirm({
+      title: 'Đặt cọc tiền mặt?',
+      content: `Bạn mang ${rental.depositAmount.toLocaleString('vi-VN')} đ đến cơ sở${rental.depositDueAt ? ` trước ${dayjs(rental.depositDueAt).format('HH:mm DD/MM/YYYY')}` : ''}. Quá hạn này cơ sở chưa nhận được tiền thì đơn tự huỷ.`,
+      okText: 'Đặt cọc tiền mặt',
+      cancelText: 'Để sau',
+      onOk: async () => {
+        try {
+          const res = await rentalsApi.requestCashDeposit(rental.id);
+          message.success(res.message);
+          const updated = await rentalsApi.getById(rental.id);
+          if (updated.success) setSelectedRental(updated.data);
+          fetchRentals();
+        } catch (err: any) {
+          message.error(err.response?.data?.message || 'Chưa báo được cho cơ sở.');
+        }
+      },
+    });
+  };
+
   /** Tình trạng cọc theo giao dịch đã ghi nhận thật, không suy từ trạng thái đơn */
   const depositStatusText = (r: Rental) => {
     const refund = r.depositRefundAmount ?? 0;
@@ -331,7 +356,7 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
     }
     if (r.depositPaid) return <strong className="text-slate-700">Cơ sở đang giữ, hoàn khi thanh lý hợp đồng</strong>;
     if (r.depositReportedAt) return <strong className="text-amber-700">Đã báo chuyển khoản, chờ cơ sở đối soát</strong>;
-    return <strong className="text-slate-700">Chưa nộp cọc{r.depositDueAt ? `, hạn ${dayjs(r.depositDueAt).format('HH:mm DD/MM/YYYY')}` : ''}</strong>;
+    return <strong className="text-slate-700">{r.depositCashRequestedAt ? 'Chờ bạn đóng tiền mặt' : 'Chưa nộp cọc'}{r.depositDueAt ? `, hạn ${dayjs(r.depositDueAt).format('HH:mm DD/MM/YYYY')}` : ''}</strong>;
   };
 
   const getStatusTag = (status: string) => {
@@ -849,9 +874,13 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                     )}
 
                     {/* Tài khoản nhận cọc lấy từ cài đặt của cơ sở; mã QR tạo ngay trên trang, không gửi dữ liệu ra ngoài */}
-                    {!facility ? null : !facility.hasDepositAccount ? (
+                    {!facility || selectedRental.depositReportedAt ? null : (
+                      <Segmented block value={depositMethod} onChange={(v) => setDepositPick({ id: selectedRental.id, method: v as 'bank' | 'cash' })}
+                        options={[{ value: 'bank', label: 'Chuyển khoản' }, { value: 'cash', label: 'Tiền mặt' }]} />
+                    )}
+                    {!facility || selectedRental.depositReportedAt || depositMethod === 'cash' ? null : !facility.hasDepositAccount ? (
                       <div className="text-[12px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 leading-relaxed">
-                        Cơ sở chưa nhận chuyển khoản tiền cọc qua mạng. Vui lòng đóng cọc trực tiếp tại cơ sở ({facilityAddress(facility)}); nhân viên ghi nhận và cấp phiếu thu cho bạn.
+                        Cơ sở chưa đăng số tài khoản ở đây. Hỏi nhân viên số tài khoản nhận cọc trước khi chuyển, ghi nội dung <strong className="font-mono">{transferNote(`COC ${selectedRental.bookingCode}`)}</strong>, chuyển xong tải ảnh biên lai. Cơ sở nhận được tiền sẽ báo lại cho bạn.
                       </div>
                     ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs items-center">
@@ -872,11 +901,11 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                     </div>
                     )}
 
-                    {!facility?.hasDepositAccount ? null : selectedRental.depositReportedAt ? (
+                    {selectedRental.depositReportedAt ? (
                       <div className="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 leading-relaxed">
                         Bạn đã báo chuyển khoản lúc {dayjs(selectedRental.depositReportedAt).format('HH:mm DD/MM/YYYY')}. Nhân viên đang đối chiếu sao kê; đơn chuyển sang Đã đặt cọc sau khi được xác nhận.
                       </div>
-                    ) : (
+                    ) : depositMethod === 'cash' ? null : (
                     <>
                     <DepositProofUpload rentalId={selectedRental.id} hasProof={!!selectedRental.hasDepositProof}
                       onUploaded={async () => { const u = await rentalsApi.getById(selectedRental.id); if (u.success) setSelectedRental(u.data); }} />
@@ -891,6 +920,20 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                       Tôi đã chuyển khoản cọc {selectedRental.depositAmount?.toLocaleString('vi-VN')} đ
                     </Button>
                     </>
+                    )}
+                    {!facility || selectedRental.depositReportedAt || depositMethod === 'bank' ? null : selectedRental.depositCashRequestedAt ? (
+                      <div className="text-[12px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 leading-relaxed">
+                        Đã báo đặt cọc tiền mặt. Mang tiền đến cơ sở và đọc mã đơn {selectedRental.bookingCode} để nhân viên ghi nhận.
+                      </div>
+                    ) : (
+                      <>
+                      <div className="text-[12px] text-slate-700 leading-relaxed">
+                        Mang tiền đến cơ sở ({facilityAddress(facility)}); nhân viên ghi nhận và cấp phiếu thu cho bạn.
+                      </div>
+                      <Button block type="primary" onClick={() => handleCashDeposit(selectedRental)} className="text-xs h-10 rounded-xl">
+                        Đặt cọc {selectedRental.depositAmount?.toLocaleString('vi-VN')} đ tiền mặt
+                      </Button>
+                      </>
                     )}
                   </div>
                 </div>

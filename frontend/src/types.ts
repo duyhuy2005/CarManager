@@ -91,6 +91,8 @@ export interface Rental {
   depositAmount: number;
   /** Hạn đặt cọc của đơn đã duyệt; quá hạn đơn tự huỷ */
   depositDueAt?: string | null;
+  /** Khách chọn đóng cọc tiền mặt tại cơ sở */
+  depositCashRequestedAt?: string | null;
   depositReportedAt?: string | null;
   depositReportReference?: string | null;
   hasDepositProof?: boolean;
