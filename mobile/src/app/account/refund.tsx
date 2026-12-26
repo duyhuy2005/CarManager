@@ -28,7 +28,7 @@ export default function RefundScreen() {
   };
   return (
     <Screen>
-      <Txt>Cơ sở chuyển tiền hoàn cọc vào tài khoản này sau khi bạn trả xe. Tài khoản phải đứng tên bạn.</Txt>
+      <Txt>Đây là tài khoản của bạn để nhận lại tiền cọc sau khi trả xe, phải đứng tên bạn. Tài khoản để khách chuyển cọc vào do quản trị viên của cơ sở khai riêng.</Txt>
       <Choice label="Ngân hàng" options={BANKS} value={bank} onChange={setBank} />
       <Field label="Số tài khoản" value={number} onChangeText={(v) => setNumber(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={19} />
       <Field label="Tên chủ tài khoản" hint="Chữ in hoa không dấu, như ngân hàng hiển thị" value={owner} onChangeText={setOwner} autoCapitalize="characters" maxLength={100} />

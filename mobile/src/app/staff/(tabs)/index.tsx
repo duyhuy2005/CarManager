@@ -4,13 +4,16 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { now } from '@/lib/format';
 import { buildTodo } from '@/lib/todo';
-import { useMaintenance, useNotifications, useRentals } from '@/state/queries';
-import { Badge, Card, Empty, FilterBar, IconButton, Notice, QueryView, Screen, Txt } from '@/ui';
+import { useAuth } from '@/state/auth';
+import { useMaintenance, useNotifications, usePolicy, useRentals } from '@/state/queries';
+import { Badge, Button, Card, Empty, FilterBar, IconButton, Notice, QueryView, Screen, Txt } from '@/ui';
 
 export default function TodoScreen() {
   const router = useRouter();
   const rentals = useRentals();
   const maintenance = useMaintenance();
+  const { isAdmin } = useAuth();
+  const { policy, loaded } = usePolicy();
   const unread = useNotifications().data?.unread;
   const [filter, setFilter] = useState('all');
   return (
@@ -23,6 +26,9 @@ export default function TodoScreen() {
         <IconButton icon={Bell} label="Thông báo" badge={unread} onPress={() => router.push('/notifications')} />
       </View>
       {maintenance.isError ? <Notice tone="warn">Chưa tải được lịch bảo dưỡng, danh sách dưới đây chỉ có việc của đơn thuê.</Notice> : null}
+      {isAdmin && loaded && !policy.hasDepositAccount ? (
+        <Notice tone="warn" title="Khách chưa thấy mã QR đặt cọc" action={<Button title="Khai tài khoản nhận cọc" kind="secondary" compact onPress={() => router.push('/staff/deposit-account')} />}>Khách vẫn báo chuyển khoản được nhưng phải hỏi số tài khoản của cơ sở.</Notice>
+      ) : null}
       <QueryView query={rentals}>
         {(rows) => {
           const todo = buildTodo(rows, maintenance.data ?? []);

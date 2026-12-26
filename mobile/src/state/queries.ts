@@ -28,8 +28,8 @@ export const useBlocked = (id: number) => useQuery({
   queryFn: () => vehiclesApi.blocked(id, now().startOf('day').toISOString(), now().add(119, 'day').toISOString()),
 });
 
-export function usePolicy() {
-  const query = useQuery({ queryKey: ['policy'], queryFn: settingsApi.policy, staleTime: 10 * 60_000 });
+export function usePolicy({ live = false } = {}) {
+  const query = useQuery({ queryKey: ['policy'], queryFn: settingsApi.policy, staleTime: live ? 0 : 10 * 60_000, refetchInterval: live ? 15_000 : false });
   return { policy: query.data ?? DEFAULT_POLICY, loaded: !!query.data, query };
 }
 

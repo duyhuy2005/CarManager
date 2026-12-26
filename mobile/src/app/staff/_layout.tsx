@@ -18,6 +18,7 @@ export default function StaffLayout() {
       <Stack.Screen name="cash" options={{ title: 'Quỹ trong ngày' }} />
       <Stack.Screen name="shifts" options={{ title: 'Giao ca' }} />
       <Stack.Screen name="shift-new" options={{ title: 'Lập phiếu giao ca' }} />
+      <Stack.Screen name="deposit-account" options={{ title: 'Tài khoản nhận cọc' }} />
       <Stack.Screen name="maintenance" options={{ title: 'Bảo dưỡng xe' }} />
     </Stack>
   );

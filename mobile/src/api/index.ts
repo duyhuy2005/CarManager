@@ -131,6 +131,7 @@ export const partnersApi = {
 
 export const settingsApi = {
   policy: () => data(api.get<Data<FacilityPolicy>>('/settings/policy')),
+  savePolicy: (policy: FacilityPolicy) => api.put('/settings/policy', policy),
 };
 
 export const notificationsApi = {
