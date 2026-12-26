@@ -54,6 +54,7 @@ export const buildTodo = (rentals: Rental[], maintenance: MaintenanceRow[], onOp
     ...oldestFirst(out.filter((r) => today(r.endDate) && !before(r.endDate, 1)), 'endDate').map((r) => forRental(r, 'Nhận xe về hôm nay', false, `Hẹn trả ${at(r.endDate)}`)),
     ...rentals.filter((r) => r.status === 'Confirmed' && r.depositReportedAt).map((r) => forRental(r, 'Khách báo đã chuyển cọc', false, `Báo lúc ${at(r.depositReportedAt!)}`)),
     ...rentals.filter((r) => r.status === 'Confirmed' && r.depositCashRequestedAt && !r.depositReportedAt).map((r) => forRental(r, 'Khách đặt cọc tiền mặt', false, r.depositDueAt ? `Đến đóng trước ${at(r.depositDueAt)}` : `Báo lúc ${at(r.depositCashRequestedAt!)}`)),
+    ...rentals.filter((r) => (r.status === 'Deposited' || r.status === 'InProgress') && r.rentReportedAt).map((r) => forRental(r, 'Khách báo đã trả tiền thuê', false, `Báo lúc ${at(r.rentReportedAt!)}`)),
     ...rentals.filter((r) => r.depositReconcilePending).map((r) => forRental(r, 'Đối chiếu cọc đơn đã đóng', false, r.depositReportedAt ? `Báo lúc ${at(r.depositReportedAt)}` : '')),
     ...oldestFirst(rentals.filter((r) => r.status === 'PendingConfirmation'), 'startDate').map((r) => forRental(r, 'Đơn chờ duyệt', false, `Nhận xe ${at(r.startDate)}`)),
     ...rentals.filter((r) => r.status === 'InProgress' && returned(r)).map((r) => {

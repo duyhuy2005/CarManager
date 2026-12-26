@@ -653,6 +653,26 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
     });
   };
 
+  const handleRejectRentReport = (rental: Rental) => {
+    let reason = '';
+    Modal.confirm({
+      title: `Chưa nhận được tiền thuê của đơn ${rental.bookingCode}`,
+      content: <Input.TextArea rows={3} maxLength={300} placeholder="Đã kiểm tra những gì (ít nhất 10 ký tự)" onChange={(e) => { reason = e.target.value; }} aria-label="Lý do" />,
+      okText: 'Báo khách',
+      okButtonProps: { danger: true },
+      cancelText: 'Đóng',
+      onOk: async () => {
+        if (reason.trim().length < 10) { message.error('Ghi lý do ít nhất 10 ký tự.'); throw new Error('reason'); }
+        try {
+          const res = await rentalsApi.rejectRentReport(rental.id, reason.trim());
+          message.success(res.message);
+          setBookingDetailModalOpen(false);
+          fetchData();
+        } catch (e: any) { message.error(e.response?.data?.message || 'Không thực hiện được.'); throw e; }
+      },
+    });
+  };
+
   const handleConfirmDeposit = (rental: Rental, paymentMethod: number) => {
     if (paymentMethod === 2 && !depositRef.trim()) {
       message.error('Nhập mã giao dịch trên sao kê ngân hàng để đối soát.');
@@ -2588,6 +2608,9 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                 return (
                   <div className="bg-sky-50 p-4 rounded-lg border border-sky-200 text-xs text-sky-950 space-y-3">
                     <p className="font-medium">Khoản tiền chưa ghi nhận. Chỉ bấm khi tiền đã về tài khoản, đã nhận tiền mặt hoặc đã chuyển trả khách.</p>
+                    {r.rentReportedAt && rentDue > 0 && (
+                      <p className="text-amber-800">Khách báo đã trả tiền thuê bằng <strong>{r.rentReportedCash ? 'tiền mặt' : 'chuyển khoản'}</strong> lúc {dayjs(r.rentReportedAt).format('HH:mm DD/MM/YYYY')}.</p>
+                    )}
                     {items.some((i) => i.kind === 'Refund') && (
                       <p className="text-sky-900">
                         {r.customerRefundAccountNumber
@@ -2612,6 +2635,7 @@ export const ManagementPortal: React.FC<ManagementPortalProps> = ({
                       {items.map((it) => (
                         <Button key={it.kind} size="small" type="primary" loading={moneySaving} onClick={() => handleRecordMoney(r, it.kind, it.label)}>{it.label}</Button>
                       ))}
+                      {r.rentReportedAt && rentDue > 0 && <Button size="small" danger onClick={() => handleRejectRentReport(r)}>Chưa nhận được tiền thuê</Button>}
                     </div>
                   </div>
                 );

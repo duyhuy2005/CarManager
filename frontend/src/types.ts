@@ -119,6 +119,9 @@ export interface Rental {
   depositPaid?: boolean;
   rentPaid?: boolean;
   rentPaidAmount?: number;
+  /** Khách báo đã trả tiền thuê, chờ nhân viên xác nhận */
+  rentReportedAt?: string | null;
+  rentReportedCash?: boolean;
   refundPaid?: boolean;
   extraPaid?: boolean;
   /** Lúc khách khiếu nại phiếu nghiệm thu */

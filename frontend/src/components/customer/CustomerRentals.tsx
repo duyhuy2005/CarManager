@@ -324,6 +324,19 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
     }
   };
 
+  /** Khách báo đã trả tiền thuê: nhân viên xác nhận xong thì nút nhận xe mở */
+  const handleReportRent = async (rental: Rental, cash: boolean) => {
+    try {
+      const res = await rentalsApi.reportRent(rental.id, cash);
+      message.success(res.message);
+      const updated = await rentalsApi.getById(rental.id);
+      if (updated.success) setSelectedRental(updated.data);
+      fetchRentals();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Chưa báo được cho cơ sở.');
+    }
+  };
+
   /** Khách chọn đóng cọc tiền mặt: chỉ báo cơ sở, tiền ghi khi nhân viên nhận đủ */
   const handleCashDeposit = (rental: Rental) => {
     modal.confirm({
@@ -1085,7 +1098,14 @@ export const CustomerRentals: React.FC<{ currentUser?: User | null }> = ({ curre
                         {!selectedRental.rentPaid && (
                           <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-800">
                             Thanh toán tiền thuê {selectedRental.totalAmount?.toLocaleString('vi-VN')} đ cho nhân viên khi nhận xe (tiền mặt hoặc chuyển khoản nội dung THUE {selectedRental.bookingCode}).
-                            Nút xác nhận mở khi cơ sở ghi nhận đã nhận tiền.
+                            {selectedRental.rentReportedAt ? (
+                              <strong className="block mt-1">Bạn đã báo trả {selectedRental.rentReportedCash ? 'tiền mặt' : 'chuyển khoản'} lúc {dayjs(selectedRental.rentReportedAt).format('HH:mm DD/MM/YYYY')}, chờ nhân viên xác nhận.</strong>
+                            ) : (
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                <Button size="small" onClick={() => handleReportRent(selectedRental, true)}>Tôi đã trả tiền mặt</Button>
+                                <Button size="small" onClick={() => handleReportRent(selectedRental, false)}>Tôi đã chuyển khoản</Button>
+                              </div>
+                            )}
                           </div>
                         )}
                         <Button

@@ -291,6 +291,8 @@ export const rentalsApi = {
     const res = await api.get<Blob>(`/rentals/${id}/deposit-proof`, { responseType: 'blob' });
     return res.data;
   },
+  reportRent: async (id: number, cash: boolean) => (await api.post<{ success: boolean; message: string }>(`/rentals/${id}/rent-report`, { cash })).data,
+  rejectRentReport: async (id: number, reason: string) => (await api.post<{ success: boolean; message: string }>(`/rentals/${id}/reject-rent-report`, { reason })).data,
   requestCashDeposit: async (id: number) => (await api.post<{ success: boolean; message: string }>(`/rentals/${id}/deposit-cash-request`)).data,
   rejectDepositReport: async (id: number, reason: string) => {
     const res = await api.post<{ success: boolean; message: string }>(`/rentals/${id}/reject-deposit-report`, { reason });
